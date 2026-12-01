@@ -256,7 +256,7 @@
             <div class="kpi-card p-4 sm:p-5 shadow-sm">
                 <div class="text-slate-800 text-xs sm:text-sm font-black">対象チェック店舗数</div>
                 <div id="statTotalShops" class="text-3xl sm:text-4xl font-black text-slate-900 mt-1 tracking-tight">0 <span class="text-sm font-bold text-slate-700">店舗</span></div>
-                <div id="statStaffCountSub" class="text-xs text-slate-800 mt-1 font-bold">13名のスタッフ対象</div>
+                <div id="statStaffCountSub" class="text-xs text-slate-800 mt-1 font-bold">-- 名のスタッフ対象</div>
             </div>
 
             <div class="kpi-card p-4 sm:p-5 border-2 border-red-400 bg-red-50/60 shadow-sm">
@@ -752,8 +752,22 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
                 };
             }
 
+            // 前月比較（12/1 CEO決定）: 選んでいる月の1つ前の月の「月間」マスタミス率（A列赤店舗 ÷ 巡回店舗）
+            const monthsAll = listMonths();
+            const prevMonth = monthsAll.indexOf(activeMonth) > 0 ? monthsAll[monthsAll.indexOf(activeMonth) - 1] : null;
+            for (let s in filteredStaffMap) {
+                const info = filteredStaffMap[s];
+                info.prevRate = null;
+                if (!prevMonth || !allStaffData[s]) continue;
+                const ps = allStaffData[s].shops.filter(sh => monthOf(sh) === prevMonth);
+                if (!ps.length) continue;
+                const pa = ps.filter(sh => sh.is_a_red).length;
+                info.prevRate = Math.round((pa / ps.length) * 1000) / 10;
+            }
+
             return {
                 dates: dates,
+                prevMonth: prevMonth,
                 staffMap: filteredStaffMap,
                 colRanking: filteredColRanking,
                 totalShops: totalShopsCount,
@@ -864,6 +878,7 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
 
             // 4. KPI
             document.getElementById('statTotalShops').innerHTML = `${dataInfo.totalShops} <span class="text-sm font-bold text-slate-700">店舗</span>`;
+            document.getElementById('statStaffCountSub').textContent = `${Object.keys(staffMap).length}名のスタッフ対象`;
             document.getElementById('statARedCount').innerHTML = `${dataInfo.totalARed} <span class="text-sm font-bold text-slate-800">店舗</span>`;
             document.getElementById('statNonARedCount').innerHTML = `${dataInfo.totalNonARed} <span class="text-sm font-bold text-slate-800">箇所</span>`;
 
@@ -901,11 +916,25 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
             const pRate = staffList.length > 0 ? Math.round((perfectCount / staffList.length) * 1000) / 10 : 0;
             document.getElementById('statPerfectRate').textContent = `${pRate}% がミスなし`;
 
-            renderTableAndCards(staffMap);
+            renderTableAndCards(staffMap, dataInfo.prevMonth);
             renderColumnRanking(dataInfo.colRanking);
         }
 
-        function renderTableAndCards(staffMap) {
+        // 前月比較の表示（月間累計のときだけ）。マスタミス率が下がった＝改善（緑）、上がった＝悪化（赤）
+        function prevBadge(info, prevMonth) {
+            if (!prevMonth || activeDateFilter !== 'all') return '';
+            const label = monthLabel(prevMonth).replace('度', '');
+            if (info.prevRate === null || info.prevRate === undefined) {
+                return `<div class="text-[11px] font-bold text-slate-400 mt-1">${label}：データなし</div>`;
+            }
+            const d = Math.round((info.miss_rate - info.prevRate) * 10) / 10;
+            let mark = '→ 同じ', cls = 'text-slate-500';
+            if (d < 0) { mark = `↓ ${Math.abs(d)}pt 改善`; cls = 'text-emerald-700'; }
+            else if (d > 0) { mark = `↑ ${d}pt 悪化`; cls = 'text-red-600'; }
+            return `<div class="text-[11px] font-black mt-1 ${cls}">${label} ${info.prevRate}% ${mark}</div>`;
+        }
+
+        function renderTableAndCards(staffMap, prevMonth) {
             const searchVal = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
             const tbody = document.getElementById('staffTableBody');
             const cardContainer = document.getElementById('staffCardList');
@@ -958,6 +987,7 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
                             <span class="px-2.5 py-1 rounded-lg ${info.miss_rate > 20 ? 'bg-red-100 text-red-700' : (info.miss_rate > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">
                                 ${info.miss_rate}%
                             </span>
+                            ${prevBadge(info, prevMonth)}
                         </td>
                         <td class="py-4 px-4 text-center font-black text-base ${info.non_a_red_total > 0 ? 'text-amber-800 bg-amber-50/50' : 'text-slate-400'}">
                             ${info.non_a_red_total} 箇所
@@ -987,9 +1017,12 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
                                 </span>
                                 <span class="font-black text-base text-slate-900">${s}</span>
                             </div>
-                            <span class="text-xs font-black ${info.miss_rate > 0 ? 'text-red-600' : 'text-emerald-600'}">
-                                ミス率 ${info.miss_rate}%
-                            </span>
+                            <div class="text-right">
+                                <span class="text-xs font-black ${info.miss_rate > 0 ? 'text-red-600' : 'text-emerald-600'}">
+                                    ミス率 ${info.miss_rate}%
+                                </span>
+                                ${prevBadge(info, prevMonth)}
+                            </div>
                         </div>
                         <div class="grid grid-cols-3 gap-2 text-center text-xs font-black">
                             <div class="p-2 rounded-lg bg-slate-100">
@@ -1033,7 +1066,7 @@ ${err.message || 'ファイルの読み込みに失敗しました'}`);
 
             let html = '';
             let idx = 1;
-            for (let col of sortedCols.slice(0, 6)) {
+            for (let col of sortedCols.slice(0, 10)) {
                 const count = colRankingMap[col];
                 html += `
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
