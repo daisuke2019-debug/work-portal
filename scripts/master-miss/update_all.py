@@ -79,7 +79,8 @@ for folder in sorted(os.listdir(DESKTOP)):
     if not (SRC_DIR_PATTERN.match(folder) and os.path.isdir(src)):
         continue
     for fn in os.listdir(src):
-        m = re.search(r'_result(\d{2})(\d{2})\.xlsx$', fn, re.I)
+        # 12月から名前が「_result_1201.xlsx」（resultの後ろに _）になったので、_ があってもなくても読む
+        m = re.search(r'_result_?(\d{2})(\d{2})\.xlsx$', fn, re.I)
         if m:
             mk = month_key(fn, m.group(1))
             files[f'{mk}-{m.group(2)}'] = (os.path.join(src, fn), f'{m.group(1)}/{m.group(2)}', mk)

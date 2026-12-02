@@ -17,8 +17,9 @@ if errorlevel 1 (
 rem 前回の送信に失敗していても、ここで必ず送り直す
 git push || goto :error
 echo 完了しました。1分ほどで https://daisuke2019-debug.github.io/work-portal/master-miss/ に反映されます。
-goto :done
+pause
+exit /b 0
 :error
 echo エラーが発生しました。画面の内容をタクトに見せてください。
-:done
 pause
+exit /b 1
