@@ -32,6 +32,13 @@ def copy_text(s, i):
     return html.unescape(re.sub(r"<[^>]+>", "", t)).strip("\n")
 
 
+def strip_top(t):
+    """1行目の先頭にある【〇〇】だけを取る。残りが空ならその行ごと消す。"""
+    first, _, rest = t.partition("\n")
+    first = re.sub(r"^【[^】]*】", "", first).strip()
+    return (first + "\n" + rest) if first else rest
+
+
 def recolor(h):
     for a, b in DARK.items():
         h = h.replace(a, b).replace(a.lower(), b)
@@ -61,6 +68,8 @@ def build():
     texts = {k: copy_text(s, "txt-" + k) for k in
              ("detail-full", "sec-jisya", "sec-tasha", "sec-tr", "sec-free", "detail-sample",
               "srp-ok", "srp-ok-fmt", "srp-ng", "srp-ng-fmt", "fff8-ok", "fff8-ok-fmt", "fff8-ng", "fff8-ng-fmt")}
+    for k in ("sec-jisya", "sec-tasha", "sec-tr", "sec-free"):  # 各フォーマットのいちばん上の【】は不要（2026-12-12 CEO）
+        texts[k] = strip_top(texts[k])
     data = {"month": int(mm.group(1)) if mm else None, "agencies": agencies, "texts": texts, **content}
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     PAGE.parent.mkdir(exist_ok=True)

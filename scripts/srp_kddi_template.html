@@ -47,6 +47,7 @@
   .hint{font-size:12px;color:var(--muted);margin:4px 0 10px} .hint a{color:var(--accent)}
   .choice{font-size:13px;margin:4px 0;color:var(--ink)} .choice b{color:var(--accent)}
   #rounds{margin:0 0 10px}
+  .rep textarea{width:100%;min-height:110px;margin-top:6px;font:inherit;font-size:13px;color:var(--ink);background:#171A1F;border:1px solid var(--line);border-radius:10px;padding:8px}
   .rep pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--muted);max-height:120px;overflow:auto}
   .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bar button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:10px}
@@ -139,15 +140,20 @@ $("#v-pt").innerHTML = "<h3>ポイント一覧</h3><div class='g' style='padding
 let round = "1巡目";
 function repText(r){ return r.text.replaceAll("{R}", round); }
 function renderRep(){
-  $("#v-rep").innerHTML = "<h3>報告フォーマット</h3><p class='hint'>KDDIのマスタの欄ごとにコピーできます。</p>" +
+  $("#v-rep").innerHTML = "<p class='hint'>巡目を選んでから使います。</p>" +
     `<div class="chips" id="rounds">${["1巡目","2巡目","3巡目","4巡目"].map(x => `<button class="chip${x === round ? " on" : ""}">${x}</button>`).join("")}</div>` +
+    "<h3>🗂️ SRP認知確認（マスタのコメント欄用）</h3><p class='hint'>サンプル文は記入例、「形だけ」は［　］の中を書きかえて使います。巡目は上のボタンで変わります。</p>" +
+    (D.srpTemplates || []).map((t, j) => `<div class="rep"><div class="big">${esc(t.label)}</div>` +
+      (t.choice ? `<div class="choice">「SRP認知確認」は <b>${esc(t.choice)}</b> を選ぶ</div>` : "") + (t.only ? `<div class="choice">（${esc(t.only)}だけ）</div>` : "") +
+      `<textarea id="t${j}">${esc(repText(t))}</textarea><button data-t="${j}">📋 コピー</button></div>`).join("") +
+    "<h3>📱 報告フォーマット（マスタの欄ごと）</h3>" +
     D.report.map((r, i) => `<div class="rep"><div class="lbl">マスタの欄</div><div class="big">${esc(r.col)}</div>` +
       (r.choice ? `<div class="choice">「${esc(r.choice)}」は${r.options ? "<b>" + r.options.map(esc).join("／") + "</b> から選ぶ" : "選んで入力"}${r.only ? `（${esc(r.only)}の店だけ）` : ""}</div>` : "") +
       `<pre>${esc(repText(r))}</pre><button data-i="${i}">📋 ${esc(r.col.replace(/　.*/, ""))} をコピー</button></div>`).join("") +
     `<p class="hint">もとの資料：${esc(D.proposal)}・MDヒアリング用SRP（${esc(D.month)}月）。金額はのせていません。<br><a href="../srp/">ドコモ版はこちら</a></p>`;
   document.querySelectorAll("#rounds .chip").forEach(c => c.onclick = () => { round = c.textContent; renderRep(); });
   document.querySelectorAll(".rep button").forEach(b => b.onclick = async () => {
-    await navigator.clipboard.writeText(repText(D.report[b.dataset.i]));
+    await navigator.clipboard.writeText(b.dataset.t !== undefined ? $("#t" + b.dataset.t).value : repText(D.report[b.dataset.i]));
     $("#toast").classList.add("show"); setTimeout(() => $("#toast").classList.remove("show"), 1200);
   });
 }
