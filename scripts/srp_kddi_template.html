@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRP現場ナビ｜KDDI版</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{--bg:#16181D;--panel:#1F232A;--ink:#F3F4F6;--muted:#A3A9B3;--accent:#FF7A1A;--accent-d:#C75500;--line:#30353D;--ok:#3DDC84;--ng:#FF6B6B}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Noto Sans JP","Meiryo UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+  .top{padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+  .proto{font-size:11px;color:var(--accent);font-weight:700}
+  .title{display:flex;justify-content:space-between;align-items:baseline}
+  .title h1{font-size:19px}
+  .title span{font-size:12px;color:var(--muted)}
+  .search{margin-top:8px;width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+  .chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+  main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .view{display:none;flex:1;overflow:auto;padding:4px 16px 90px} .view.on{display:block}
+  #v-ag.on{display:flex;flex-direction:column;overflow:hidden;padding:4px 0 80px}
+  .deck{flex:1;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px;scrollbar-width:none}
+  .deck::-webkit-scrollbar{display:none}
+  .card{flex:none;width:calc(100% - 8px);scroll-snap-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:auto}
+  .card .area{font-size:12px;color:var(--muted)}
+  .card h2{font-size:26px;line-height:1.3;margin:2px 0 10px}
+  .row{border-top:1px solid var(--line);padding:10px 0}
+  .lbl{font-size:12px;color:var(--muted)}
+  .big{font-size:17px;font-weight:700}
+  .pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0}
+  .p-ok{background:rgba(61,220,132,.15);color:var(--ok)} .p-ng{background:rgba(255,107,107,.15);color:var(--ng)} .p-a{background:rgba(255,122,26,.18);color:var(--accent)}
+  .say{background:rgba(255,122,26,.10);border-left:0;border-radius:12px;padding:10px 12px;margin-top:6px;white-space:pre-wrap;font-size:14px}
+  .counter{text-align:center;font-size:13px;color:var(--muted);padding:4px}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .rule b{color:var(--ng);font-size:16px}
+  h3{font-size:16px;margin:16px 0 8px}
+  .g{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .g ul{padding-left:1.1em;margin-top:6px} .g li{margin:3px 0;font-size:14px}
+  .pt{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .pt .v{font-size:20px;font-weight:800;color:var(--accent)}
+  .pt small{color:var(--muted)}
+  .rep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  .rep button{width:100%;border:0;border-radius:12px;background:var(--accent);color:#111;font:inherit;font-weight:800;padding:12px;margin-top:8px}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 10px} .hint a{color:var(--accent)}
+  .choice{font-size:13px;margin:4px 0;color:var(--ink)} .choice b{color:var(--accent)}
+  #rounds{margin:0 0 10px}
+  .rep pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--muted);max-height:120px;overflow:auto}
+  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bar button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:10px}
+  .bar button i{display:block;font-style:normal;font-size:20px}
+  .bar button.on{color:var(--accent);background:rgba(255,122,26,.10)}
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--accent);color:#111;font-weight:700;padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="proto">SRP現場ナビ</div>
+  <div class="title"><h1>KDDI版</h1><span id="period"></span></div>
+  <div id="agTools">
+    <input class="search" id="q" placeholder="🔍 代理店名・備考で探す">
+    <div class="chips">
+      <button class="chip on" data-f="all">すべて</button>
+      <button class="chip" data-f="広域">広域</button>
+      <button class="chip" data-f="地場">地場</button>
+      <button class="chip" data-f="nigiri">握り施策あり</button>
+      <button class="chip" data-f="note">気をつけることあり</button>
+    </div>
+  </div>
+</div>
+<main>
+  <div class="view on" id="v-ag"><div class="deck" id="deck"></div><div class="counter" id="counter"></div></div>
+  <div class="view" id="v-guide"></div>
+  <div class="view" id="v-pt"></div>
+  <div class="view" id="v-rep"></div>
+</main>
+<nav class="bar">
+  <button class="on" data-v="ag"><i>🏪</i>代理店</button>
+  <button data-v="guide"><i>📘</i>施策</button>
+  <button data-v="pt"><i>⭐</i>ポイント</button>
+  <button data-v="rep"><i>📋</i>報告</button>
+</nav>
+<div id="toast">コピーしました</div>
+<script>
+const D = __DATA__;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const md = iso => { if(!iso || !/^\d{4}-/.test(iso)) return esc(iso); const [,m,d]=iso.split("-"); return `${+m}/${+d}`; };
+$("#period").textContent = (D.month ? D.month + "月期　" : "") + (D.period || "");
+document.querySelectorAll(".bar button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".bar button, .view").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $("#v-" + b.dataset.v).classList.add("on");
+  $("#agTools").style.display = b.dataset.v === "ag" ? "" : "none";
+});
+let f = "all", list = [];
+function card(a){
+  const nig = a.nigiri === "〇" ? '<span class="pill p-ok">握り施策あり</span>' : a.nigiri === "×" ? '<span class="pill p-ng">握り：ヒアリングNG</span>' : "";
+  const oth = a.other ? `<span class="pill p-a">${esc(a.other)}</span>` : "";
+  const notes = a.rows.filter(r => r.note).map(r => (a.rows.length > 1 ? `［${r.kind}］` : "") + r.note).join("\n");
+  return `<article class="card">
+    <div class="area">${esc(a.area)}</div>
+    <h2>${esc(a.name)}</h2>
+    <div>${nig}${oth}</div>
+    <div class="row"><div class="lbl">ヒアリング開始</div>${a.rows.map(r => `<div class="big">${esc(r.kind)}：${esc(r.start)}〜</div>`).join("")}</div>
+    <div class="row"><div class="lbl">気をつけること</div>${notes ? `<div class="say">${esc(notes)}</div>` : '<div class="big" style="color:var(--muted)">指定なし（3つの決まりどおり）</div>'}</div>
+  </article>`;
+}
+function renderAg(){
+  const q = $("#q").value.trim();
+  list = D.agencies.filter(a => {
+    if ((f === "広域" || f === "地場") && a.area !== f) return false;
+    if (f === "nigiri" && a.nigiri !== "〇") return false;
+    if (f === "note" && !a.rows.some(r => r.note)) return false;
+    return !q || a.name.includes(q) || a.rows.some(r => r.note.includes(q));
+  });
+  $("#deck").innerHTML = list.map(card).join("") || '<article class="card"><h2>見つかりませんでした</h2></article>';
+  $("#deck").scrollLeft = 0; count();
+}
+function count(){
+  const dk = $("#deck"), i = Math.round(dk.scrollLeft / (dk.clientWidth - 20)) + 1;
+  $("#counter").textContent = list.length ? `${Math.min(i, list.length)} / ${list.length} 社　← めくる →` : "";
+}
+$("#deck").addEventListener("scroll", count);
+$("#q").oninput = renderAg;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); c.classList.add("on"); f = c.dataset.f; renderAg();
+});
+renderAg();
+$("#v-guide").innerHTML = "<h3>現場の3つの決まり</h3>" +
+  D.rules.map(([t,s]) => `<div class="rule"><b>${esc(t)}</b><div>${esc(s)}</div></div>`).join("") +
+  "<h3>今月の施策</h3>" +
+  D.guide.map(g => `<div class="g"><span class="pill p-a">${esc(g.tag)}</span><div class="big">${esc(g.title)}</div><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("");
+$("#v-pt").innerHTML = "<h3>ポイント一覧</h3><div class='g' style='padding:0'>" +
+  D.points.map(([m,c,p,pay]) => `<div class="pt"><div><div class="big" style="font-size:15px">${esc(m)}</div><small>${esc(c)}${pay ? "｜支払い対象" : ""}</small></div><div class="v">${esc(p)}</div></div>`).join("") +
+  `</div><p style="font-size:12px;color:var(--muted)">※${esc(D.pointsNote)}</p>`;
+let round = "1巡目";
+function repText(r){ return r.text.replaceAll("{R}", round); }
+function renderRep(){
+  $("#v-rep").innerHTML = "<h3>報告フォーマット</h3><p class='hint'>KDDIのマスタの欄ごとにコピーできます。</p>" +
+    `<div class="chips" id="rounds">${["1巡目","2巡目","3巡目","4巡目"].map(x => `<button class="chip${x === round ? " on" : ""}">${x}</button>`).join("")}</div>` +
+    D.report.map((r, i) => `<div class="rep"><div class="lbl">マスタの欄</div><div class="big">${esc(r.col)}</div>` +
+      (r.choice ? `<div class="choice">「${esc(r.choice)}」は${r.options ? "<b>" + r.options.map(esc).join("／") + "</b> から選ぶ" : "選んで入力"}${r.only ? `（${esc(r.only)}の店だけ）` : ""}</div>` : "") +
+      `<pre>${esc(repText(r))}</pre><button data-i="${i}">📋 ${esc(r.col.replace(/　.*/, ""))} をコピー</button></div>`).join("") +
+    `<p class="hint">もとの資料：${esc(D.proposal)}・MDヒアリング用SRP（${esc(D.month)}月）。金額はのせていません。<br><a href="../srp/">ドコモ版はこちら</a></p>`;
+  document.querySelectorAll("#rounds .chip").forEach(c => c.onclick = () => { round = c.textContent; renderRep(); });
+  document.querySelectorAll(".rep button").forEach(b => b.onclick = async () => {
+    await navigator.clipboard.writeText(repText(D.report[b.dataset.i]));
+    $("#toast").classList.add("show"); setTimeout(() => $("#toast").classList.remove("show"), 1200);
+  });
+}
+renderRep();
+</script>
+</body>
+</html>

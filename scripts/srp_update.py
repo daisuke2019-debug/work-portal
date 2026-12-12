@@ -6,7 +6,8 @@
   python scripts/srp_update.py "<Excelのパス>" --init     # 現在のページ内容=このExcel として基準データだけ保存
 
 仕様:
-  - Excelの「DCM」を含むシートだけを使う（KDDIシートは使わない）
+  - Excelの「DCM」を含むシートだけを使う（KDDIシートは srp_kddi.py が使う）
+  - 最後に srp_kddi.py も動かし、KDDI版（site/srp-kddi/）も同じExcelで更新する（2026-12-12 CEO決定）
   - 「担当」列（個人名）は読み込まない・保存しない・公開しない
   - 前月から備考が変わっていない行は、ページの既存HTML（手で整えた表記）をそのまま使い、開始日だけ更新
   - 新規行・備考が変わった行は自動整形し、レポートで【要確認】として出す
@@ -207,10 +208,23 @@ def main():
         print(f"【要確認】開始日が日付でない: {x['agency']} {x['type']} = {x['date']!r}")
     if dry:
         print("(dry-run: ファイルは変更していません)")
+        run_kddi(args[0], True)
         return
     PAGE.write_text(nh, "utf-8", newline="")
     SNAP.write_text(json.dumps({"month": month, "rows": snap_rows}, ensure_ascii=False, indent=1), "utf-8")
     print(f"更新しました: {PAGE}\n基準データ更新: {SNAP}")
+    run_kddi(args[0], False)
+
+
+def run_kddi(path, dry):
+    """KDDI版も同じExcelで更新する。失敗してもドコモ版の結果は残す。"""
+    print()
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import srp_kddi
+        srp_kddi.build(path, dry)
+    except SystemExit as e:
+        print(f"【要確認】KDDI版は更新できませんでした: {e}")
 
 
 if __name__ == "__main__":

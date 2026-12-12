@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SRP現場ナビ｜KDDI版</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{--bg:#16181D;--panel:#1F232A;--ink:#F3F4F6;--muted:#A3A9B3;--accent:#FF7A1A;--accent-d:#C75500;--line:#30353D;--ok:#3DDC84;--ng:#FF6B6B}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Noto Sans JP","Meiryo UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+  .top{padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+  .proto{font-size:11px;color:var(--accent);font-weight:700}
+  .title{display:flex;justify-content:space-between;align-items:baseline}
+  .title h1{font-size:19px}
+  .title span{font-size:12px;color:var(--muted)}
+  .search{margin-top:8px;width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+  .chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+  main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .view{display:none;flex:1;overflow:auto;padding:4px 16px 90px} .view.on{display:block}
+  #v-ag.on{display:flex;flex-direction:column;overflow:hidden;padding:4px 0 80px}
+  .deck{flex:1;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px;scrollbar-width:none}
+  .deck::-webkit-scrollbar{display:none}
+  .card{flex:none;width:calc(100% - 8px);scroll-snap-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:auto}
+  .card .area{font-size:12px;color:var(--muted)}
+  .card h2{font-size:26px;line-height:1.3;margin:2px 0 10px}
+  .row{border-top:1px solid var(--line);padding:10px 0}
+  .lbl{font-size:12px;color:var(--muted)}
+  .big{font-size:17px;font-weight:700}
+  .pill{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;margin:2px 4px 2px 0}
+  .p-ok{background:rgba(61,220,132,.15);color:var(--ok)} .p-ng{background:rgba(255,107,107,.15);color:var(--ng)} .p-a{background:rgba(255,122,26,.18);color:var(--accent)}
+  .say{background:rgba(255,122,26,.10);border-left:0;border-radius:12px;padding:10px 12px;margin-top:6px;white-space:pre-wrap;font-size:14px}
+  .counter{text-align:center;font-size:13px;color:var(--muted);padding:4px}
+  .rule{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .rule b{color:var(--ng);font-size:16px}
+  h3{font-size:16px;margin:16px 0 8px}
+  .g{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .g ul{padding-left:1.1em;margin-top:6px} .g li{margin:3px 0;font-size:14px}
+  .pt{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .pt .v{font-size:20px;font-weight:800;color:var(--accent)}
+  .pt small{color:var(--muted)}
+  .rep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  .rep button{width:100%;border:0;border-radius:12px;background:var(--accent);color:#111;font:inherit;font-weight:800;padding:12px;margin-top:8px}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 10px} .hint a{color:var(--accent)}
+  .choice{font-size:13px;margin:4px 0;color:var(--ink)} .choice b{color:var(--accent)}
+  #rounds{margin:0 0 10px}
+  .rep pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--muted);max-height:120px;overflow:auto}
+  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bar button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:10px}
+  .bar button i{display:block;font-style:normal;font-size:20px}
+  .bar button.on{color:var(--accent);background:rgba(255,122,26,.10)}
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--accent);color:#111;font-weight:700;padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="proto">SRP現場ナビ</div>
+  <div class="title"><h1>KDDI版</h1><span id="period"></span></div>
+  <div id="agTools">
+    <input class="search" id="q" placeholder="🔍 代理店名・備考で探す">
+    <div class="chips">
+      <button class="chip on" data-f="all">すべて</button>
+      <button class="chip" data-f="広域">広域</button>
+      <button class="chip" data-f="地場">地場</button>
+      <button class="chip" data-f="nigiri">握り施策あり</button>
+      <button class="chip" data-f="note">気をつけることあり</button>
+    </div>
+  </div>
+</div>
+<main>
+  <div class="view on" id="v-ag"><div class="deck" id="deck"></div><div class="counter" id="counter"></div></div>
+  <div class="view" id="v-guide"></div>
+  <div class="view" id="v-pt"></div>
+  <div class="view" id="v-rep"></div>
+</main>
+<nav class="bar">
+  <button class="on" data-v="ag"><i>🏪</i>代理店</button>
+  <button data-v="guide"><i>📘</i>施策</button>
+  <button data-v="pt"><i>⭐</i>ポイント</button>
+  <button data-v="rep"><i>📋</i>報告</button>
+</nav>
+<div id="toast">コピーしました</div>
+<script>
+const D = {"month": 12, "period": "12/1〜12/31", "agencies": [{"name": "ティーガイア", "area": "広域", "rows": [{"kind": "直営", "start": "12/2", "note": "金額の話はNG※SRP等の専門用語でのヒアリングはNG。サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/3", "note": "金額の話はNG※SRP等の専門用語でのヒアリングはNG。サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}], "nigiri": "〇", "other": ""}, {"name": "ITXC", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "note": "ヒアリング対象：店長のみ\n社内BBSにて前月末までに掲載完了しているはずですので、認知がない場合BBSの確認をその場で促して頂くようお願い致します。\n周知が見当たらない等、事実相違がありましたらご報告ください。\n※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "note": "※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}], "nigiri": "〇", "other": ""}, {"name": "maテレコム", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "note": "ヒアリング対象：店長\n前月末までにメールにて、全国エリア長/店長宛に営業推進部からメールが来ています。\n店長は認識しているはずなので、店長がスタッフに落としているか否か　落としていないならその理由　を報告お願いします。\n認知が内容であれば、メールの確認を促してください。メールが見当たらない等、事実相違があればご報告お願い致します。\n※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "note": "※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}], "nigiri": "〇", "other": ""}, {"name": "ラレス", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": ""}, {"kind": "二次", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "YTT", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "アドバンス", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "ITS", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "ベルパーク", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "スタートーク", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": "ヒアリングは店長のみ。店長以外のスタッフにはヒアリングNG。"}], "nigiri": "", "other": ""}, {"name": "アライアンス", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": "SRPといった専門用語でのコミュニケーションは不可。ヒアリングは店長のみ。店長以外のスタッフにはヒアリングNG。"}, {"kind": "二次", "start": "12/1", "note": "SRPといった専門用語でのコミュニケーションは不可。ヒアリングは店長のみ。店長以外のスタッフにはヒアリングNG。"}], "nigiri": "", "other": ""}, {"name": "Minadia", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": "施策内容を把握できているか。基準台数や上限台数についてという聞き方はNG。「今月の目標数値」という聞き方で確認をお願いします。\n業務委託のスタッフには落とし込みをしていないため、店長かもしくは店舗直雇用の方へヒアリングをお願いします。"}], "nigiri": "", "other": ""}, {"name": "コムテックサービス", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": "ヒアリングは店長のみ。店長以外のスタッフにはヒアリングNG。SRPなど専門用語でのコミュニケーションは不可、『サムスンの施策』などでヒアリングをお願いします。"}], "nigiri": "", "other": ""}, {"name": "田中電子", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": "・原則店長にヒアリングをお願いします。別途共有する最低目標ポイントでコミュニケーションも可です。\n店長が最低目標ポイントの認識なければ、お伝えして拡販のご協力依頼をしてください。\n店長が繁忙で対応不可の場合や店長以外がメーカー施策については実績管理している場合は、店舗常勤の一般FSMにサムスン(Galaxy)のメーカー施策実施の認知があるか確認してください。\n\n・マネージャー毎にS26Fの目標台数が出ています。マネージャーの方々も店舗に常駐していらっしゃるため、コミュニケーションする機会があればご確認をお願いします。\n\n※必ず店舗常勤FSMにヒアリングをお願いします。稀にイベントスタッフの方も常勤並みに店舗にいらっしゃる方もいますが、周知は田中電子様の正社員及び直雇用の派遣社員のみにされます。ご注意ください。"}], "nigiri": "", "other": ""}, {"name": "ジーネクスト", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": ""}, {"kind": "二次", "start": "12/1", "note": "・ディ・ポップス(auSイオンモール北戸田、笹塚、荏原町)のみヒアリング可。\n・関東通商(auS加須)はヒアリングNG。"}], "nigiri": "", "other": ""}, {"name": "サエラ", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": ""}, {"kind": "二次", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "エムデジ", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "東北テレメディア開発", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "カシワバラ・コネクト", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "ラネット", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "note": ""}, {"kind": "二次", "start": "12/1", "note": ""}], "nigiri": "×", "other": ""}, {"name": "アイルネット", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "フジテレコムズ", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": "S26シリーズの施策確認は問題ないが、ポイントの具体的な数値のヒアリングはNG"}, {"kind": "二次", "start": "12/1", "note": "S26シリーズの施策確認は問題ないが、ポイントの具体的な数値のヒアリングはNG"}], "nigiri": "", "other": ""}, {"name": "クリーク", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "ヒトノワコーポレーション", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": "聞き方は『インナーやってますか？』でお願いします。"}, {"kind": "二次", "start": "12/1", "note": "聞き方は『インナーやってますか？』でお願いします。"}], "nigiri": "", "other": ""}, {"name": "ピーアップ", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "エディオン(ショップ)", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}, {"name": "オーレンジ", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "note": ""}], "nigiri": "", "other": ""}], "proposal": "2610 提案書（26年11月期：握りあり／握りなし／ティーガイア）", "rules": [["金額の話はNG", "SRP・握り施策・Switching施策の金額は話さない（このナビにも金額はのせていません）"], ["専門用語はNG", "「SRP」と言わず「サムスンの施策」と言いかえる（代理店ごとの指定はカードの「気をつけること」を見る）"], ["常勤FSMだけ", "指定がなければ、常勤FSMならだれでもOK。イベントスタッフなどは対象外"]], "guide": [{"tag": "全代理店", "title": "SRP施策（店舗単位）", "points": ["対象販路：auショップ（auショップでのUQモデル販売分も対象）", "店舗ごとに目標ポイントがあり、達成すると支払い対象機種の分が支払われる", "支払い対象機種：Galaxy S26／S26+／S26 Ultra", "ポイントは「ポイント」タブの機種すべてで加算される", "店舗ごとの目標ポイントは別添資料（このナビにはのせていません）"]}, {"tag": "握り施策ありの代理店だけ", "title": "代理店握り施策（運営代理店単位）", "points": ["代理店の目標ポイント（各店の目標の合計）を達成すると、S26シリーズの販売台数に応じて追加で支払われる", "通常のSRP（店舗単位）とは別に支払われる", "販促活動の費用として使ってもらう前提", "未達成の運営代理店も、一次代理店全体で達成すれば対象"]}, {"tag": "ティーガイアだけ", "title": "iPhone Switching施策・スタッフ還元", "points": ["iPhoneからGalaxy S26シリーズへの乗り換え（Switching）で獲得した案件が対象", "獲得したスタッフ本人にも還元がある（直営＝給与／二次代理店＝あっとギフト）", "S26シリーズを販売したスタッフへの還元もある", "購入機種のIMEIと旧機種がわかるエビデンスが必要"]}], "points": [["Galaxy S26", "SCG36", "1.0", true], ["Galaxy S26+", "SCG38", "1.4", true], ["Galaxy S26 Ultra", "SCG37", "1.5", true], ["Galaxy S25", "SCG31", "1.0", false], ["Galaxy S25 Ultra", "SCG32", "1.5", false], ["Galaxy Z Flip8", "SCG40", "1.4", false], ["Galaxy Z Fold8", "SCG41", "1.8", false], ["Galaxy Z Fold8 Ultra", "SCG39", "2.0", false], ["Galaxy Z Flip7", "SCG35", "1.4", false], ["Galaxy Z Fold7", "SCG34", "2.0", false], ["Galaxy S24 FE", "SCG30", "0.5", false], ["Galaxy A55 5G", "SCG27", "0.5", false], ["Galaxy A25 5G", "SCG33", "0.5", false]], "pointsNote": "S24／S24 Ultra／S23／S23 Ultra／Z Flip6／Z Fold6／Z Flip5／Z Fold5／S23 FE／A54 5G は、後継モデルのポイントに準ずる", "report": [{"col": "自社動向", "text": "{R}\n\n●FFF8シリーズ(予約/販売状況、FSM/購入者VOC)\n\n\n●Sシリーズ(販売状況、FSM/購入者VOC)\n\n\n●Galaxy Coach VOC\n"}, {"col": "他社動向", "text": "●A社(在庫/販売状況 、VOC)\n・iPhone Duoの在庫は自動配備なのか→\n\n\n●Google(在庫/予約/販売状況、VOC)\n・Pixel施策に動きはあるか→\n"}, {"col": "TR内容", "text": "・トレーニング内容→\n・トレーニングVOC→"}, {"col": "SRP認知確認についてのフリーコメント", "choice": "SRP認知確認", "options": ["○", "×", "SRP対象外", "ヒアリング不可"], "text": "【{R}】\n・認知→\n・店舗の温度感や取り組み状況など→"}, {"col": "ティーガイア施策についてのフリーコメント", "choice": "ティーガイア施策認知", "only": "ティーガイア", "text": "【{R}】\n・認知→"}, {"col": "その他　(フリーエリア)", "text": "●Android Ambassador関連\n・巡回時のコミュニケーション→"}]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const md = iso => { if(!iso || !/^\d{4}-/.test(iso)) return esc(iso); const [,m,d]=iso.split("-"); return `${+m}/${+d}`; };
+$("#period").textContent = (D.month ? D.month + "月期　" : "") + (D.period || "");
+document.querySelectorAll(".bar button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".bar button, .view").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $("#v-" + b.dataset.v).classList.add("on");
+  $("#agTools").style.display = b.dataset.v === "ag" ? "" : "none";
+});
+let f = "all", list = [];
+function card(a){
+  const nig = a.nigiri === "〇" ? '<span class="pill p-ok">握り施策あり</span>' : a.nigiri === "×" ? '<span class="pill p-ng">握り：ヒアリングNG</span>' : "";
+  const oth = a.other ? `<span class="pill p-a">${esc(a.other)}</span>` : "";
+  const notes = a.rows.filter(r => r.note).map(r => (a.rows.length > 1 ? `［${r.kind}］` : "") + r.note).join("\n");
+  return `<article class="card">
+    <div class="area">${esc(a.area)}</div>
+    <h2>${esc(a.name)}</h2>
+    <div>${nig}${oth}</div>
+    <div class="row"><div class="lbl">ヒアリング開始</div>${a.rows.map(r => `<div class="big">${esc(r.kind)}：${esc(r.start)}〜</div>`).join("")}</div>
+    <div class="row"><div class="lbl">気をつけること</div>${notes ? `<div class="say">${esc(notes)}</div>` : '<div class="big" style="color:var(--muted)">指定なし（3つの決まりどおり）</div>'}</div>
+  </article>`;
+}
+function renderAg(){
+  const q = $("#q").value.trim();
+  list = D.agencies.filter(a => {
+    if ((f === "広域" || f === "地場") && a.area !== f) return false;
+    if (f === "nigiri" && a.nigiri !== "〇") return false;
+    if (f === "note" && !a.rows.some(r => r.note)) return false;
+    return !q || a.name.includes(q) || a.rows.some(r => r.note.includes(q));
+  });
+  $("#deck").innerHTML = list.map(card).join("") || '<article class="card"><h2>見つかりませんでした</h2></article>';
+  $("#deck").scrollLeft = 0; count();
+}
+function count(){
+  const dk = $("#deck"), i = Math.round(dk.scrollLeft / (dk.clientWidth - 20)) + 1;
+  $("#counter").textContent = list.length ? `${Math.min(i, list.length)} / ${list.length} 社　← めくる →` : "";
+}
+$("#deck").addEventListener("scroll", count);
+$("#q").oninput = renderAg;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); c.classList.add("on"); f = c.dataset.f; renderAg();
+});
+renderAg();
+$("#v-guide").innerHTML = "<h3>現場の3つの決まり</h3>" +
+  D.rules.map(([t,s]) => `<div class="rule"><b>${esc(t)}</b><div>${esc(s)}</div></div>`).join("") +
+  "<h3>今月の施策</h3>" +
+  D.guide.map(g => `<div class="g"><span class="pill p-a">${esc(g.tag)}</span><div class="big">${esc(g.title)}</div><ul>${g.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>`).join("");
+$("#v-pt").innerHTML = "<h3>ポイント一覧</h3><div class='g' style='padding:0'>" +
+  D.points.map(([m,c,p,pay]) => `<div class="pt"><div><div class="big" style="font-size:15px">${esc(m)}</div><small>${esc(c)}${pay ? "｜支払い対象" : ""}</small></div><div class="v">${esc(p)}</div></div>`).join("") +
+  `</div><p style="font-size:12px;color:var(--muted)">※${esc(D.pointsNote)}</p>`;
+let round = "1巡目";
+function repText(r){ return r.text.replaceAll("{R}", round); }
+function renderRep(){
+  $("#v-rep").innerHTML = "<h3>報告フォーマット</h3><p class='hint'>KDDIのマスタの欄ごとにコピーできます。</p>" +
+    `<div class="chips" id="rounds">${["1巡目","2巡目","3巡目","4巡目"].map(x => `<button class="chip${x === round ? " on" : ""}">${x}</button>`).join("")}</div>` +
+    D.report.map((r, i) => `<div class="rep"><div class="lbl">マスタの欄</div><div class="big">${esc(r.col)}</div>` +
+      (r.choice ? `<div class="choice">「${esc(r.choice)}」は${r.options ? "<b>" + r.options.map(esc).join("／") + "</b> から選ぶ" : "選んで入力"}${r.only ? `（${esc(r.only)}の店だけ）` : ""}</div>` : "") +
+      `<pre>${esc(repText(r))}</pre><button data-i="${i}">📋 ${esc(r.col.replace(/　.*/, ""))} をコピー</button></div>`).join("") +
+    `<p class="hint">もとの資料：${esc(D.proposal)}・MDヒアリング用SRP（${esc(D.month)}月）。金額はのせていません。<br><a href="../srp/">ドコモ版はこちら</a></p>`;
+  document.querySelectorAll("#rounds .chip").forEach(c => c.onclick = () => { round = c.textContent; renderRep(); });
+  document.querySelectorAll(".rep button").forEach(b => b.onclick = async () => {
+    await navigator.clipboard.writeText(repText(D.report[b.dataset.i]));
+    $("#toast").classList.add("show"); setTimeout(() => $("#toast").classList.remove("show"), 1200);
+  });
+}
+renderRep();
+</script>
+</body>
+</html>
