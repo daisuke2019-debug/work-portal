@@ -134,12 +134,11 @@ const tpls = [["SRP 認知あり（サンプル）", "srp-ok"], ["SRP 認知あ�
 $("#v-guide").innerHTML =
   "<h3>🚨 現場の3大ルール</h3>" + D.rules.map(([t, s]) => `<div class="g"><b class="r">${esc(t)}</b><div>${esc(s)}</div></div>`).join("") +
   "<h3>📢 今月のフォーカス</h3>" + D.actions.map(([t, s], i) => `<div class="g"><b>${i + 1}. ${esc(t)}</b><div style="font-size:14px">${esc(s)}</div></div>`).join("") +
-  "<h3>📋 コピペテンプレート（SRP・FFF8）</h3><div class='g'>" + tpls.map(([l, k]) => `<div class="tpl"><div><b>${esc(l)}</b><div style="color:var(--muted)">${esc(T[k])}</div></div><button data-k="${k}">コピー</button></div>`).join("") + "</div>" +
+  "<h3>📋 SRP・FFF8のコピペテンプレート</h3><div class='g' style='font-size:14px'>「📋 報告」タブに移しました（書きこんでからコピーできます）。</div>" +
   "<h3>📝 マスタ項目別 入力・コメントルール</h3><div class='g'>" + D.masterRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   "<h3>📝 SRPマスタ入力区分ルール</h3><div class='g'>" + D.inputRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   [D.mxm, D.added].map(x => `<div class="g"><b>${esc(x.title)}</b><div class="hint">⚠️ ${esc(x.note)}</div><div class="names">${x.names.map(n => `<span>${esc(n)}</span>`).join("")}</div></div>`).join("") +
   `<p class="hint"><a href="../srp/">今のドコモ版（表の形）はこちら</a>｜<a href="../srp-kddi/">KDDI版</a></p>`;
-document.querySelectorAll("#v-guide .tpl button").forEach(b => b.onclick = () => copy(T[b.dataset.k]));
 // KPI報酬
 const K = D.kpi;
 $("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
@@ -147,10 +146,13 @@ $("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.sum
   `<h3>【対象項目】3項目以上で条件クリア（新人は2項目）</h3><div class="g">${K.items.map(([k, v]) => `<div class="kv"><b>[${esc(k)}]</b>${esc(v)}</div>`).join("")}</div>`;
 // 報告
 const R = [["全項目まとめて", "detail-full", "tall"], ["【自社】", "sec-jisya"], ["【他社動向】", "sec-tasha"], ["【トレーニング実施報告】", "sec-tr"], ["【フリーエリア】", "sec-free"]];
-$("#v-rep").innerHTML = "<h3>📱 報告フォーマット</h3><p class='hint'>欄の中でそのまま書きこんでからコピーできます（編集してコピー）。</p>" +
+$("#v-rep").innerHTML = "<p class='hint'>欄の中でそのまま書きこんでからコピーできます（編集してコピー）。</p>" +
+  "<h3>🗂️ SRP・FFF8 認知確認（マスタのコメント欄用）</h3><p class='hint'>サンプル文は記入例、「形だけ」は［　］の中を書きかえて使います。</p>" +
+  tpls.map(([l, k], j) => `<div class="rep"><div class="big">${esc(l)}</div><textarea id="t${j}" style="min-height:70px">${esc(T[k])}</textarea><button data-t="${j}">📋 コピー</button></div>`).join("") +
+  "<h3>📱 報告フォーマット</h3>" +
   R.map(([l, k, c], i) => `<div class="rep"><div class="big">${esc(l)}</div><textarea id="r${i}" class="${c || ""}">${esc(T[k])}</textarea><button data-i="${i}">📋 ${esc(l)} をコピー</button></div>`).join("") +
   `<div class="rep"><details><summary>✍️ 書き方の見本（記入例）</summary><textarea class="tall" readonly>${esc(T["detail-sample"])}</textarea></details></div>`;
-document.querySelectorAll("#v-rep .rep button").forEach(b => b.onclick = () => copy($("#r" + b.dataset.i).value));
+document.querySelectorAll("#v-rep .rep button").forEach(b => b.onclick = () => copy($(b.dataset.t !== undefined ? "#t" + b.dataset.t : "#r" + b.dataset.i).value));
 </script>
 </body>
 </html>
