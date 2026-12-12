@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SRP現場ナビ｜ドコモ版（新デザイン・試行）</title>
+<style>
+  :root{--bg:#16181D;--panel:#1F232A;--ink:#F3F4F6;--muted:#A3A9B3;--accent:#FF4D6A;--line:#30353D;--ok:#3DDC84;--ng:#FF8A80}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Noto Sans JP","Meiryo UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;display:flex;flex-direction:column;max-width:520px;margin:0 auto}
+  .top{padding:14px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+  .proto{font-size:11px;color:var(--accent);font-weight:700}
+  .title{display:flex;justify-content:space-between;align-items:center}
+  .title h1{font-size:19px}
+  .title a{font-size:12px;color:#111;background:var(--ok);font-weight:700;text-decoration:none;border-radius:999px;padding:4px 10px}
+  .search{margin-top:8px;width:100%;font:inherit;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+  .chips{scrollbar-width:none} .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:700}
+  main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+  .view{display:none;flex:1;overflow:auto;padding:4px 16px 90px} .view.on{display:block}
+  #v-ag.on{display:flex;flex-direction:column;overflow:hidden;padding:4px 0 80px}
+  .deck{flex:1;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 16px;scrollbar-width:none}
+  .deck::-webkit-scrollbar{display:none}
+  .card{flex:none;width:calc(100% - 8px);scroll-snap-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;overflow:auto}
+  .card .area{font-size:12px;color:var(--muted)}
+  .card h2{font-size:26px;line-height:1.3;margin:2px 0 6px}
+  .part{border-top:1px solid var(--line);padding:10px 0}
+  .kind{display:flex;justify-content:space-between;align-items:baseline}
+  .kind b{font-size:17px} .kind span{font-size:13px;color:var(--muted)}
+  .lbl{font-size:12px;color:var(--muted);margin-top:6px}
+  .who{font-size:18px;font-weight:700}
+  .say{background:rgba(255,77,106,.08);border-radius:12px;padding:10px 12px;margin-top:4px;font-size:14px}
+  .counter{text-align:center;font-size:13px;color:var(--muted);padding:4px}
+  h3{font-size:16px;margin:16px 0 8px}
+  .g{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+  .g b.r{color:var(--ng);font-size:16px}
+  .g ul{padding-left:1.1em;margin-top:6px} .g li{margin:3px 0;font-size:14px}
+  .kv{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px} .kv:first-of-type{border-top:0}
+  .kv b{flex:none;min-width:7.5em;color:var(--accent)}
+  .names{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .names span{font-size:13px;background:#2A2F37;border-radius:8px;padding:2px 8px}
+  .rep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+  .rep .big{font-weight:700}
+  .rep textarea{width:100%;min-height:120px;margin-top:6px;font:inherit;font-size:13px;color:var(--ink);background:#171A1F;border:1px solid var(--line);border-radius:10px;padding:8px}
+  .rep textarea.tall{min-height:260px}
+  .rep button,.cp{width:100%;border:0;border-radius:12px;background:var(--accent);color:#111;font:inherit;font-weight:800;padding:12px;margin-top:8px;cursor:pointer}
+  .tpl{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+  .tpl button{border:0;border-radius:10px;background:var(--accent);color:#111;font:inherit;font-weight:700;padding:6px 12px;cursor:pointer}
+  .hint{font-size:12px;color:var(--muted);margin:4px 0 10px} .hint a{color:var(--accent)}
+  details summary{cursor:pointer;font-weight:700;font-size:14px}
+  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bar button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:10px;cursor:pointer}
+  .bar button i{display:block;font-style:normal;font-size:20px}
+  .bar button.on{color:var(--accent);background:rgba(255,77,106,.10)}
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--accent);color:#111;font-weight:700;padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="proto">SRP現場ナビ（新デザイン・試行中）</div>
+  <div class="title"><h1>ドコモ版 <span id="month" style="font-size:13px;color:var(--muted)"></span></h1><a id="sheet" target="_blank" rel="noopener">📊 巡回シート</a></div>
+  <div id="agTools">
+    <input class="search" id="q" placeholder="🔍 代理店名・注意事項で探す">
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+<main>
+  <div class="view on" id="v-ag"><div class="deck" id="deck"></div><div class="counter" id="counter"></div></div>
+  <div class="view" id="v-guide"></div>
+  <div class="view" id="v-kpi"></div>
+  <div class="view" id="v-rep"></div>
+</main>
+<nav class="bar">
+  <button class="on" data-v="ag"><i>🏪</i>代理店</button>
+  <button data-v="guide"><i>📘</i>ガイド</button>
+  <button data-v="kpi"><i>🎁</i>KPI報酬</button>
+  <button data-v="rep"><i>📋</i>報告</button>
+</nav>
+<div id="toast">コピーしました</div>
+<script>
+const D = {"month": 12, "agencies": [{"name": "コネクシオ", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">店長 / 副店長<\/span>", "note": "ヒアリング対象：店長/副店長　<b style=\"color:#FF8A80;\">金額NG<\/b><b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策、FFF8の還元施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">店長 / 副店長<\/span>", "note": "ヒアリング対象：店長/副店長　<b style=\"color:#FF8A80;\">金額NG<\/b><b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}]}, {"name": "KCS", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">⭐ 店長<\/span>", "note": "ヒアリング対象：店長<br>月末迄に各支店から店舗へ周知済み。下記確認お願いします。<br>　・店長の認知有無<br>　　→認知なければ支店からのメール周知確認を促してください。支店から周知がないのであればその旨報告ください。<br>　・温度感　※店長としてやる気があるのかないのかと、その理由<br>　・店長からスタッフへの周知状況（周知していないなら、その理由）<br>※提案資料の代理店握り施策、FFF8の還元施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "※ヒアリング可能代理店（すべて、<b style=\"color:#FF8A80;\">金額絶対NG<\/b>）：<br>　・エヌエスシー（東北）<br>　・シーシーディー（関東）<br>　・関西二次店　全10法人<br>　（キンキテレコム、西菱電機、オオサカムセンデンキ、ダイヤアクセス、テレックス関西、ATS、エムイーエス、リンク、<br>　竹本電機サービスセンター、フジテレコムズ）<br>※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}]}, {"name": "MXM", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">店長 / 副店長<\/span>", "note": "ヒアリング対象：店長/副店長<br><b style=\"color:#FF8A80;\">金額NG<\/b>　<b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施<br>※提案資料の代理店握り施策、FFF8の還元施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">⭐ 店長のみ<\/span>", "note": "ヒアリング対象：店長のみ　<b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施<br>※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。<br>ヒアリング可能代理店：別添資料参照"}]}, {"name": "TGAIA", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "<b style=\"color:#FF8A80;\">金額NG<\/b><b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策、FFF8の還元施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "<b style=\"color:#FF8A80;\">金額NG<\/b><b style=\"color:#FFB066;\">専門用語NG。<\/b>サムスンの施策等でヒアリング実施　※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}]}, {"name": "ITX", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">⭐ 店長<\/span>", "note": "ヒアリング対象：店長<br>社内BBSで周知済み。下記確認お願いします。<br>　・店長の認知有無　→認知なければ上記BBSの確認を促してください（MD部から周知来ているはずです）。<br>　・温度感　※店長としてやる気があるのかないのかと、その理由<br>　・店長からスタッフへの周知状況（周知していないなら、その理由）<br>※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "※提案資料の代理店握り施策の認識あるかのヒアリングお願いします。"}]}, {"name": "ラネット", "area": "広域", "rows": [{"kind": "直営", "start": "12/1", "who": "<span style=\"color:#FF8A80; font-weight:800;\">店長 / 副店長<\/span>", "note": "ヒアリング対象：制限なし　店長/副店長を優先 ※提案資料のFFF8の還元施策の認識があるかのヒアリングをお願いします。"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "<b style=\"color:#FF8A80;\">金額NG<\/b>"}]}, {"name": "ハスコムモバイル", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "ハイパーネット", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "東北テレメディア開発", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "アイコミュニケーション", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "ハヤブサドットコム", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "アドバンス", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "メディアランド・ウィング", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "アスコネックス", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "テレ・アンド・テクノミヤコ", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "国際貿易", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "SRPなど<b style=\"color:#FFB066;\">専門用語NG<\/b>、「サムスンの施策」等で表現。"}]}, {"name": "テレプラザ", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "トモテツセブン", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "SRPなど<b style=\"color:#FFB066;\">専門用語NG<\/b>、「サムスンの施策」等で表現。<br>台数に置き換えて追いかける体制をとっているため、『目標ポイント』というワードも使用しないようにしてください。目標台数のヒアリングは可です。"}]}, {"name": "三和興産", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "SRPなど<b style=\"color:#FFB066;\">専門用語NG<\/b>、「サムスンの施策」等で表現。"}]}, {"name": "モバイルコム", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "SRPなど<b style=\"color:#FFB066;\">専門用語NG<\/b>、「サムスンの施策」等で表現。<span style=\"color:#5BE39A; font-weight:700;\">💡【例外】金額トークOK！<\/span>"}]}, {"name": "南国殖産", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "DNS", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "ラッキーネットワークサービス", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "マイテレホン", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "イリオスネット", "area": "地場", "rows": [{"kind": "直営", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）<br><b style=\"color:#FF8A80;\">※代理店握り施策・FFF8施策はヒアリングNG<\/b>（施策自体は実施中）"}, {"kind": "二次", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）<br><b style=\"color:#FF8A80;\">※代理店握り施策・FFF8施策はヒアリングNG<\/b>（施策自体は実施中）"}]}, {"name": "東京モバイルネットワーク", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}, {"name": "エディオン(ショップ)", "area": "地場", "rows": [{"kind": "全体", "start": "12/1", "who": "常勤FSM誰でも", "note": "通常ルール適用（金額NG / 専門用語NG）"}]}], "texts": {"detail-full": "【自社】\n・現場状況：\n・主な客層（複数選択可）：［ファミリー／学生／ビジネス／シニア／ガジェット好き／その他］\n・在庫ステータス（カラー/容量欠品等）：［潤沢／一部欠品／欠品多数］\n　欠品ありの場合、該当カラー・容量：\n・店頭での課題（複数選択可）：［案内不足／価格面で他社に劣勢／カメラ比較で劣勢／サイズ・重さで劣勢／展示・デモ不足／その他］\n　補足：\n・既存折りたたみユーザーの動き（Duoへの流出事例）：［あり（　件）／なし］\n・改善策／アクション：［実施済み／実施予定］\n　内容：\n【ドコモオンラインショップ停止の影響】［該当あり／なし］※FSMから言及があった場合のみ\n・オンラインで買うはずだったお客様が来店した例：\n・復旧待ちで買い控えているお客様の例：\n・他店・他チャネルへ流れたと思われる例：\n【購入者インタビュー（Hip Share獲得事例）】［該当あり／なし］※該当時のみ\n・対応スタッフ名：（FSM／Ambassador）\n・前利用端末：\n・予約／購入端末：\n・購入の決め手・動機（複数選択可）：［サイズ／重さ／カメラ／画面の大きさ／価格・キャンペーン／スタッフの案内／その他］\n　補足：\n------------------------------------------------\n【他社動向】\nApple（iPhone Duo、18、17、16シリーズ）\n＜iPhone Duo 販売状況＞※折りたたみ／FFF8競合\n・販売台数／予約残（店舗把握分）：（　件）\n・購入者の客層・前利用端末：［iPhone／Galaxy折りたたみ／Galaxy（その他）／その他Android］\n・購入の決め手（複数選択可）：［サイズ／重さ／カメラ／画面の大きさ／価格・キャンペーン／ブランド／その他］\n・実機を触ったお客様の反応：\n・FFF8との比較検討：［あり／なし］\n・比較結果：［FFF8優勢／Duo優勢／互角］\n・比較されたポイント（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FFF8が選ばれた理由（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FFF8が選ばれなかった理由（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FSMの評価・推奨傾向：［積極的に推奨／条件つきで推奨／様子見／推奨していない］\n　補足：\n・Duo在庫状況：［潤沢／品薄／欠品］\n・Duo在庫数：（　台）※全店舗で記入。欠品なら0台\n・入荷見込み：［判明（時期・台数：　）／不明］\n・予約から入荷までの日数（直近の1件）：［7日以内／8〜14日／15〜27日／28日（4週間）以上／未入荷（予約から　日）／対象なし／不明］\n・展示・デモ機：［あり／なし］\n＜iPhone 18、17、16シリーズ＞\n・店頭での動き・お客様の反応：\n・18シリーズ在庫状況：［潤沢／品薄／欠品］\n・17シリーズ在庫状況：［潤沢／品薄／欠品］\n・16シリーズ在庫状況：［潤沢／品薄／欠品］\nGoogle（Pixel 11シリーズ／10a）\n・店頭での動き・お客様の反応：\n・現場での勢いやフック（複数選択可）：［価格訴求／キャンペーン／下取り／展示・デモ／その他］\n　補足：\n・Pixel 11シリーズ在庫状況：［潤沢／品薄／欠品］\n・Pixel 10a在庫状況：［潤沢／品薄／欠品］\nその他メーカー（メーカー名：）［該当あり／なし］※該当時のみ\n・店頭での動き・お客様の反応：\n・現場での勢いやフック：\n------------------------------------------------\n【トレーニング実施報告】\n・利用資料：\n・実施形式：［対面TR／集合型／個別／オンライン］\n・トレーニング内容：\n・受講FSMの反応：［良好／普通／課題あり］\n・現場の声（FSM VOC）：\n------------------------------------------------\n【フリーエリア（Ambassador・コンテスト・共有事項）】［該当あり／なし］※該当時のみ\n・Galaxy Coach体験（貸与端末）：［完了／不可］\n・Ambassador活動状況（1期生・2期生進捗/不満・不明点等）：\n・その他共有事項：", "sec-jisya": "【自社】\n・現場状況：\n・主な客層（複数選択可）：［ファミリー／学生／ビジネス／シニア／ガジェット好き／その他］\n・在庫ステータス（カラー/容量欠品等）：［潤沢／一部欠品／欠品多数］\n　欠品ありの場合、該当カラー・容量：\n・店頭での課題（複数選択可）：［案内不足／価格面で他社に劣勢／カメラ比較で劣勢／サイズ・重さで劣勢／展示・デモ不足／その他］\n　補足：\n・既存折りたたみユーザーの動き（Duoへの流出事例）：［あり（　件）／なし］\n・改善策／アクション：［実施済み／実施予定］\n　内容：\n【ドコモオンラインショップ停止の影響】［該当あり／なし］※FSMから言及があった場合のみ\n・オンラインで買うはずだったお客様が来店した例：\n・復旧待ちで買い控えているお客様の例：\n・他店・他チャネルへ流れたと思われる例：\n【購入者インタビュー（Hip Share獲得事例）】［該当あり／なし］※該当時のみ\n・対応スタッフ名：（FSM／Ambassador）\n・前利用端末：\n・予約／購入端末：\n・購入の決め手・動機（複数選択可）：［サイズ／重さ／カメラ／画面の大きさ／価格・キャンペーン／スタッフの案内／その他］\n　補足：", "sec-tasha": "【他社動向】\nApple（iPhone Duo、18、17、16シリーズ）\n＜iPhone Duo 販売状況＞※折りたたみ／FFF8競合\n・販売台数／予約残（店舗把握分）：（　件）\n・購入者の客層・前利用端末：［iPhone／Galaxy折りたたみ／Galaxy（その他）／その他Android］\n・購入の決め手（複数選択可）：［サイズ／重さ／カメラ／画面の大きさ／価格・キャンペーン／ブランド／その他］\n・実機を触ったお客様の反応：\n・FFF8との比較検討：［あり／なし］\n・比較結果：［FFF8優勢／Duo優勢／互角］\n・比較されたポイント（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FFF8が選ばれた理由（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FFF8が選ばれなかった理由（複数選択可）：［サイズ／重さ／価格／カメラ／画面の折り目／耐久性／その他］\n・FSMの評価・推奨傾向：［積極的に推奨／条件つきで推奨／様子見／推奨していない］\n　補足：\n・Duo在庫状況：［潤沢／品薄／欠品］\n・Duo在庫数：（　台）※全店舗で記入。欠品なら0台\n・入荷見込み：［判明（時期・台数：　）／不明］\n・予約から入荷までの日数（直近の1件）：［7日以内／8〜14日／15〜27日／28日（4週間）以上／未入荷（予約から　日）／対象なし／不明］\n・展示・デモ機：［あり／なし］\n＜iPhone 18、17、16シリーズ＞\n・店頭での動き・お客様の反応：\n・18シリーズ在庫状況：［潤沢／品薄／欠品］\n・17シリーズ在庫状況：［潤沢／品薄／欠品］\n・16シリーズ在庫状況：［潤沢／品薄／欠品］\nGoogle（Pixel 11シリーズ／10a）\n・店頭での動き・お客様の反応：\n・現場での勢いやフック（複数選択可）：［価格訴求／キャンペーン／下取り／展示・デモ／その他］\n　補足：\n・Pixel 11シリーズ在庫状況：［潤沢／品薄／欠品］\n・Pixel 10a在庫状況：［潤沢／品薄／欠品］\nその他メーカー（メーカー名：）［該当あり／なし］※該当時のみ\n・店頭での動き・お客様の反応：\n・現場での勢いやフック：", "sec-tr": "【トレーニング実施報告】\n・利用資料：\n・実施形式：［対面TR／集合型／個別／オンライン］\n・トレーニング内容：\n・受講FSMの反応：［良好／普通／課題あり］\n・現場の声（FSM VOC）：", "sec-free": "【フリーエリア（Ambassador・コンテスト・共有事項）】［該当あり／なし］※該当時のみ\n・Galaxy Coach体験（貸与端末）：［完了／不可］\n・Ambassador活動状況（1期生・2期生進捗/不満・不明点等）：\n・その他共有事項：", "detail-sample": "【自社】川棚店\n・現場状況：直近の自社端末販売実績はエントリーモデル（A25 5G）のみにとどまる。店長のSRP認知および現場FSMの販売コンテスト認知はいずれも皆無の状態。代理店の販売方針（他社最優先）が強く影響しており、自社優先度の低迷はやむを得ない店舗環境である。\n・主な客層（複数選択可）：［ シニア ］\n・在庫ステータス（カラー/容量欠品等）：［ 一部欠品 ］\n　欠品ありの場合、該当カラー・容量：Fold8は受注発注運用。一部カラー・容量にて欠品が発生中。\n・店頭での課題（複数選択可）：［ 案内不足／その他 ］\n　補足：FSMへの販売コンテスト認知が行き届いておらず、端末価値の訴求ではなく「割引施策頼み」の接客に終始している。代理店方針も重なり、店舗全体として自社取り組みへの優先度が極めて低い。\n・既存折りたたみユーザーの動き（Duoへの流出事例）：［ なし ］\n・改善策／アクション：［ 実施済み ］\n　内容：S26シリーズやFold8に興味を示している特定FSMへ、製品の強みや魅力を個別レクチャーしファン化を推進。接客時の有効なフックとして活用できるよう継続的に働きかける。\n【購入者インタビュー（Hip Share獲得事例）】［ 該当あり ］\n・対応スタッフ名：ドコモスタッフ（自店FSM）\n・前利用端末：iPhone 15 Pro\n・予約／購入端末：Galaxy Fold8（512GB／ジェットブラック）\n・購入の決め手・動機（複数選択可）：［ 画面の大きさ／その他 ］\n　補足：ドコモスタッフ本人が大画面マルチタスク機能や折りたたみ構造の利便性に感動し、業務およびプライベート用として自ら購入。スタッフ自身のリアルな愛用体験が、店頭接客で最も説得力のある推奨フックとなっている。\n------------------------------------------------\n【他社動向】\nApple（iPhone Duo、18、17、16シリーズ）\n＜iPhone Duo 販売状況＞※折りたたみ／FFF8競合\n・販売台数／予約残（店舗把握分）：（ 販売0件／予約残1件 ）\n・購入者の客層・前利用端末：［ iPhone ］ 40代男性、iPhone 15 Proからの機種変更予約。\n・購入の決め手（複数選択可）：［ ブランド ］\n・実機を触ったお客様の反応：「iPhoneのまま折りたたみを使いたい」というApple製品への継続志向が強い。\n・FFF8との比較検討：［ あり ］\n・比較結果：［ 互角 ］\n・比較されたポイント（複数選択可）：［ 価格／画面の折り目 ］\n・FFF8が選ばれた理由（複数選択可）：［ 該当なし ］\n・FFF8が選ばれなかった理由（複数選択可）：［ その他 ］ iPhoneからのデータ移行やアプリ環境の継続を重視されたため。\n・FSMの評価・推奨傾向：［ 積極的に推奨 ］\n　補足：FSMは「在庫が読めないDuoより、すぐ渡せるFFF8を案内しやすい」との声。\n・Duo在庫状況：［ 欠品 ］\n・Duo在庫数：（ 0台 ）\n・入荷見込み：［ 不明 ］ 予約順での入荷待ち案内のみ。\n・予約から入荷までの日数（直近の1件）：［ 未入荷（予約から 12日） ］\n・展示・デモ機：［ なし ］\n＜iPhone 18、17、16シリーズ＞\n・店頭での動き・お客様の反応：新製品発売を迎えているものの、価格高騰の影響を受けFSM側もユーザーへの積極的な買い替え提案に躊躇している状況。\n・18シリーズ在庫状況：［ 品薄 ］\n・17シリーズ在庫状況：［ 潤沢 ］\n・16シリーズ在庫状況：［ 潤沢 ］\nGoogle（Pixel 11シリーズ／10a）\n・店頭での動き・お客様の反応：代理店方針に基づき、店頭で最優先端末として積極案内を展開。ブランド認知度の向上も手伝って顧客アプローチが容易であり、販売実績も非常に好調に推移している。\n・現場での勢いやフック（複数選択可）：［ 価格訴求／キャンペーン ］\n　補足：他社乗り換え時のポイント還元施策および強力な実質価格訴求POPを前面に出し、高い立ち止まり率を維持。\n・Pixel 11シリーズ在庫状況：［ 潤沢 ］\n・Pixel 10a在庫状況：［ 潤沢 ］\nその他メーカー（メーカー名：）［ なし ］\n------------------------------------------------\n【トレーニング実施報告】\n・利用資料：実機デモ\n・実施形式：［ 対面TR ］\n・トレーニング内容：Gemini Liveを活用したリアルタイム操作案内およびメッセージ作成・送信手順のレクチャーを実施。シニア客の来店頻度が高い店舗特性を踏まえ、操作質問へのAI活用サポート手順を実演指導。\n・受講FSMの反応：［ 良好 ］\n・現場の声（FSM VOC）：「シニア客からの操作相談に対するサポート手段としてGemini Liveは非常に有効で、応対負荷軽減につながる」「ハンズフリーで操作案内を行える利便性が高く、現場接客での活用価値を実感した」\n------------------------------------------------\n【フリーエリア（Ambassador・コンテスト・共有事項）】［ 該当あり ］\n・Galaxy Coach体験（貸与端末）：［ 完了 ］\n・Ambassador活動状況（1期生・2期生進捗/不満・不明点等）：店舗の代理店方針（他社優先）に対し、Fold8を購入したドコモスタッフの実体験フックを活用しつつ、特定FSMへのAI機能体験レクチャーを強化中。\n・その他共有事項：シニア層対応におけるGemini Live活用事例を近隣店舗へも共有予定。", "srp-ok": "【認知】あり / 【話題】代理店握り施策およびFFF8還元施策の件認知あり。 / 【温度感】高く積極的。 / 【スタッフ周知】朝礼にて全員に周知済み。", "srp-ok-fmt": "【認知】あり / 【話題】[施策名/還元施策]認知あり / 【温度感】[高い・普通・低い] / 【スタッフ周知】[周知済・今後周知予定]", "srp-ng": "【認知】なし / 【状況】本部からのメール未確認。 / 【対応】社内BBSおよびMD部案内の確認を店長に依頼。", "srp-ng-fmt": "【認知】なし / 【状況】[本部未確認・BBS未読など] / 【対応】[資料提示/支店案内確認を依頼/MD部周知案内促す]", "fff8-ok": "【FFF8還元施策】認知あり / 【認知範囲】店長・副店長ともに提案資料の内容を把握済み。 / 【代理店握り施策】認知あり。 / 【販売意欲】高く注力体制完了。", "fff8-ok-fmt": "【FFF8還元施策】認知あり / 【認知範囲】[店長・副店長/スタッフ共有済] / 【代理店握り施策】[認知あり/資料確認済] / 【販売意欲】[高い/普通/低い]", "fff8-ng": "【FFF8還元施策】認知なし / 【状況】支店からの提案資料案内の確認漏れ。 / 【対応】代理店本部・支店からの提案資料およびFFF8施策案内の確認を店長へ依頼。", "fff8-ng-fmt": "【FFF8還元施策】認知なし / 【状況】[案内確認漏れ/提案資料不備など] / 【対応】[資料案内確認依頼/提案資料共有]"}, "sheetUrl": "https://docs.google.com/spreadsheets/d/1cxzXOD8T0cXfWhc1gJx56nBFJjFsjljCyDxW9x6G13g/edit?usp=sharing", "rules": [["金額トーク絶対NG", "還元額やインセンティブの金額は禁止（例外：モバイルコムのみOK）"], ["専門用語絶対NG", "「SRP」「目標ポイント」はNG。「サムスンの施策」「目標台数」に言いかえる"], ["非常勤スタッフNG", "単発イベントスタッフは不可。常勤FSM（店長・副店長・常勤者）のみ対象"]], "actions": [["ドコモ代理店 SRP認知ヒアリング", "直営・二次代理店へのSRP認知状況を確認。支店・本部メールやBBSの確認状況を丁寧にヒアリング"], ["FFF8 インセンティブ施策の周知確認", "店長・副店長ともに提案資料の内容を把握できているか、代理店握り施策の認知度と販売意欲をヒアリング"]], "masterRules": [["SRP認知施策", "コメント必須"], ["MNP施策", "✕ の場合記入"], ["FFF8インセ施策", "コメント必須"], ["FFF8MNP施策", "✕ の場合記入"], ["販売コンテスト", "入力無し"], ["S26・A57機変施策", "✕ の場合記入"]], "inputRules": [["〇", "認知あり（コメント記入）"], ["×", "ヒアリングしたけど認知なし（コメント記入）"], ["ヒアリング不可", "商談者不在等でヒアリング不可。またはSRP追加店舗で施策の話題にならなかった時（「FSMの言及なし」とコメント記入）"], ["ヒアリング対象外", "KCS二次および下記リスト外のMXM二次（ヒアリングしない・コメント空欄）"], ["SRP対象外", "リストにない代理店の場合（コメント空欄）"]], "mxm": {"title": "MXM二次 ヒアリング対象 18法人（店長のみ）", "note": "この18法人に含まれないMXM二次店舗は「ヒアリング対象外」", "names": ["マツハヤ・コーポレーション", "南国テレホン", "ビジネスサービス", "フレッシュサンシ", "フォルテグループ", "リアルメディア", "エイル", "米原商事", "KOSモバイル", "技研電子", "トータルサービス", "滋賀テレコム", "Minadia", "ダンク", "矢田石油", "カワシマ興産", "大幸商会", "城南興元"]}, "added": {"title": "SRP追加店舗（全12店舗）・店長/副店長優先", "note": "あちらから言われれば誰でもいい。認知あり（言ってきた）→〇＋コメント記入／認知なし（言わない）→ヒアリング不可＋「FSMの言及なし」記入", "names": ["日本電子", "永田モバイル", "古荘本店", "NTSネクスト", "モトシマ", "肥前通運", "アンデックスソリューション", "興和設備工業", "たかせんテレコム", "グッド・コム", "ステップコミュニケーション", "エコノ・テレステーション"]}, "kpi": {"title": "2026年 月次KPI個別達成報酬ガイド（MD向け）", "summary": ["報奨金：10,000円／月（税別）", "対象：サムスン事務局 マーチャンダイザー（MD）", "当月の【基本条件】をすべてクリアし、さらに【対象項目】を3項目以上（新人は入社月含む3か月まで2項目でOK）達成したMDに支給", "支給時期：月次（当月分を翌15日または月末払いの給与にて支給）"], "base": ["当月稼働日の無欠勤・無遅刻・無早退（カウント外：1週間前までに申請した有休／本人・同居家族の急病・事故（診断書・処方箋提出あり）／忌引（要報告））", "シフトーク入力ミス 月10か所未満（店舗マスタ、報告書、交通費、諸経費、打刻等）", "KPI：担当店舗全巡回 ＆ 巡回率 3.3 以上", "KPI：トレカバ 40%以上 ＆ Wearableトレカバ 20%以上", "業務端末の破損・紛失がないこと（自身の責でない破損は例外）"], "items": [["A", "当月稼働日を全出勤（有休・早退・遅刻 すべてなし）"], ["B", "当月確認テスト点数（SEJ実施月⇒全国平均以上／ない月⇒40点以上／50点満点）"], ["C", "当月の巡回率 3.5 以上"], ["D", "報告ベース HipShare獲得数 2件以上（店舗/FSM名/新規or機変/新旧機種/VOC/写真必須・シフトーク記載＆別途SV報告。Galaxy→GalaxyもOK）"], ["E", "集合トレーニング獲得 4件（朝礼・終礼・店休日のみ2名以上）"], ["F", "シフトーク入力ミス 月1か所未満（店舗マスタ/報告書/交通費/諸経費/打刻等）"], ["G", "KPI：トレカバ 45% 以上"]]}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const plain = h => h.replace(/<[^>]+>/g, "");
+$("#month").textContent = D.month ? D.month + "月" : "";
+$("#sheet").href = D.sheetUrl;
+async function copy(t){ await navigator.clipboard.writeText(t); $("#toast").classList.add("show"); setTimeout(() => $("#toast").classList.remove("show"), 1200); }
+document.querySelectorAll(".bar button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".bar button, .view").forEach(x => x.classList.remove("on"));
+  b.classList.add("on"); $("#v-" + b.dataset.v).classList.add("on");
+  $("#agTools").style.display = b.dataset.v === "ag" ? "" : "none";
+});
+// 代理店カード
+const big = ["コネクシオ", "KCS", "MXM", "TGAIA", "ITX", "ラネット"];
+const F = [["all", "すべて"], ["広域", "広域"], ["地場", "地場"], ["直営", "直営"], ["二次", "二次"], ...big.map(x => [x, x])];
+$("#chips").innerHTML = F.map(([k, l], i) => `<button class="chip${i ? "" : " on"}" data-f="${esc(k)}">${esc(l)}</button>`).join("");
+let f = "all", list = [];
+function card(a){
+  return `<article class="card"><div class="area">${esc(a.area)}</div><h2>${esc(a.name)}</h2>` +
+    a.rows.map(r => `<div class="part"><div class="kind"><b>${esc(r.kind)}</b><span>開始 ${esc(r.start)}〜</span></div>
+      <div class="lbl">誰に聞く？</div><div class="who">${r.who}</div>
+      <div class="lbl">注意事項・ヒアリング指示</div><div class="say">${r.note}</div></div>`).join("") + "</article>";
+}
+function renderAg(){
+  const q = $("#q").value.trim();
+  list = D.agencies.filter(a => {
+    if (f === "広域" || f === "地場") { if (a.area !== f) return false; }
+    else if (f === "直営" || f === "二次") { if (!a.rows.some(r => r.kind === f)) return false; }
+    else if (f !== "all" && a.name !== f) return false;
+    return !q || a.name.includes(q) || a.rows.some(r => plain(r.note).includes(q));
+  }).map(a => (f === "直営" || f === "二次") ? {...a, rows: a.rows.filter(r => r.kind === f)} : a);
+  $("#deck").innerHTML = list.map(card).join("") || '<article class="card"><h2>見つかりませんでした</h2></article>';
+  $("#deck").scrollLeft = 0; count();
+}
+function count(){
+  const dk = $("#deck"), i = Math.round(dk.scrollLeft / (dk.clientWidth - 20)) + 1;
+  $("#counter").textContent = list.length ? `${Math.min(i, list.length)} / ${list.length} 法人　← めくる →` : "";
+}
+$("#deck").addEventListener("scroll", count);
+$("#q").oninput = renderAg;
+document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
+  document.querySelectorAll(".chip").forEach(x => x.classList.remove("on")); c.classList.add("on"); f = c.dataset.f; renderAg();
+});
+renderAg();
+// ガイド
+const T = D.texts;
+const tpls = [["SRP 認知あり（サンプル）", "srp-ok"], ["SRP 認知あり（形だけ）", "srp-ok-fmt"], ["SRP 認知なし（サンプル）", "srp-ng"], ["SRP 認知なし（形だけ）", "srp-ng-fmt"],
+              ["FFF8還元 認知あり（サンプル）", "fff8-ok"], ["FFF8還元 認知あり（形だけ）", "fff8-ok-fmt"], ["FFF8還元 認知なし（サンプル）", "fff8-ng"], ["FFF8還元 認知なし（形だけ）", "fff8-ng-fmt"]];
+$("#v-guide").innerHTML =
+  "<h3>🚨 現場の3大ルール</h3>" + D.rules.map(([t, s]) => `<div class="g"><b class="r">${esc(t)}</b><div>${esc(s)}</div></div>`).join("") +
+  "<h3>📢 今月のフォーカス</h3>" + D.actions.map(([t, s], i) => `<div class="g"><b>${i + 1}. ${esc(t)}</b><div style="font-size:14px">${esc(s)}</div></div>`).join("") +
+  "<h3>📋 コピペテンプレート（SRP・FFF8）</h3><div class='g'>" + tpls.map(([l, k]) => `<div class="tpl"><div><b>${esc(l)}</b><div style="color:var(--muted)">${esc(T[k])}</div></div><button data-k="${k}">コピー</button></div>`).join("") + "</div>" +
+  "<h3>📝 マスタ項目別 入力・コメントルール</h3><div class='g'>" + D.masterRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
+  "<h3>📝 SRPマスタ入力区分ルール</h3><div class='g'>" + D.inputRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
+  [D.mxm, D.added].map(x => `<div class="g"><b>${esc(x.title)}</b><div class="hint">⚠️ ${esc(x.note)}</div><div class="names">${x.names.map(n => `<span>${esc(n)}</span>`).join("")}</div></div>`).join("") +
+  `<p class="hint"><a href="../srp/">今のドコモ版（表の形）はこちら</a>｜<a href="../srp-kddi/">KDDI版</a></p>`;
+document.querySelectorAll("#v-guide .tpl button").forEach(b => b.onclick = () => copy(T[b.dataset.k]));
+// KPI報酬
+const K = D.kpi;
+$("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+  `<h3>【基本条件】すべて達成が必須</h3><div class="g"><ul>${K.base.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+  `<h3>【対象項目】3項目以上で条件クリア（新人は2項目）</h3><div class="g">${K.items.map(([k, v]) => `<div class="kv"><b>[${esc(k)}]</b>${esc(v)}</div>`).join("")}</div>`;
+// 報告
+const R = [["全項目まとめて", "detail-full", "tall"], ["【自社】", "sec-jisya"], ["【他社動向】", "sec-tasha"], ["【トレーニング実施報告】", "sec-tr"], ["【フリーエリア】", "sec-free"]];
+$("#v-rep").innerHTML = "<h3>📱 報告フォーマット</h3><p class='hint'>欄の中でそのまま書きこんでからコピーできます（編集してコピー）。</p>" +
+  R.map(([l, k, c], i) => `<div class="rep"><div class="big">${esc(l)}</div><textarea id="r${i}" class="${c || ""}">${esc(T[k])}</textarea><button data-i="${i}">📋 ${esc(l)} をコピー</button></div>`).join("") +
+  `<div class="rep"><details><summary>✍️ 書き方の見本（記入例）</summary><textarea class="tall" readonly>${esc(T["detail-sample"])}</textarea></details></div>`;
+document.querySelectorAll("#v-rep .rep button").forEach(b => b.onclick = () => copy($("#r" + b.dataset.i).value));
+</script>
+</body>
+</html>

@@ -8,6 +8,7 @@
 仕様:
   - Excelの「DCM」を含むシートだけを使う（KDDIシートは srp_kddi.py が使う）
   - 最後に srp_kddi.py も動かし、KDDI版（site/srp-kddi/）も同じExcelで更新する（2026-12-12 CEO決定）
+  - さらに srp_docomo_v2.py で、ドコモ版の新デザイン（試行・site/srp-v2/）を更新後のページから作り直す
   - 「担当」列（個人名）は読み込まない・保存しない・公開しない
   - 前月から備考が変わっていない行は、ページの既存HTML（手で整えた表記）をそのまま使い、開始日だけ更新
   - 新規行・備考が変わった行は自動整形し、レポートで【要確認】として出す
@@ -214,6 +215,11 @@ def main():
     SNAP.write_text(json.dumps({"month": month, "rows": snap_rows}, ensure_ascii=False, indent=1), "utf-8")
     print(f"更新しました: {PAGE}\n基準データ更新: {SNAP}")
     run_kddi(args[0], False)
+    try:
+        import srp_docomo_v2  # 新デザイン（試行・site/srp-v2/）も今のページから作り直す
+        srp_docomo_v2.build()
+    except SystemExit as e:
+        print(f"【要確認】ドコモ新デザイン（試行）は更新できませんでした: {e}")
 
 
 def run_kddi(path, dry):
