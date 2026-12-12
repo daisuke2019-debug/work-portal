@@ -103,6 +103,8 @@ def build(path, dry=False):
     month, period, agencies, sp_names = read_excel(path)
     content = json.loads(CONTENT.read_text("utf-8"))
     content.pop("_説明", None)
+    # KPI報酬ガイドはドコモ版と同じもの（正本は srp_docomo_v2_content.json）（2026-12-12 CEO）
+    content["kpi"] = json.loads(CONTENT.with_name("srp_docomo_v2_content.json").read_text("utf-8"))["kpi"]
     data = {"month": month, "period": period, "agencies": agencies, **content}
     prev = json.loads(SNAP.read_text("utf-8"))["agencies"] if SNAP.exists() else []
     pn = {x["name"]: x for x in prev}

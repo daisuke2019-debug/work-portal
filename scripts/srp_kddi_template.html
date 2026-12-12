@@ -44,12 +44,14 @@
   .pt small{color:var(--muted)}
   .rep{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
   .rep button{width:100%;border:0;border-radius:12px;background:var(--accent);color:#111;font:inherit;font-weight:800;padding:12px;margin-top:8px}
+  .kv{display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px} .kv:first-of-type{border-top:0}
+  .kv b{flex:none;min-width:2.5em;color:var(--accent)}
   .hint{font-size:12px;color:var(--muted);margin:4px 0 10px} .hint a{color:var(--accent)}
   .choice{font-size:13px;margin:4px 0;color:var(--ink)} .choice b{color:var(--accent)}
   #rounds{margin:0 0 10px}
   .rep textarea{width:100%;min-height:110px;margin-top:6px;font:inherit;font-size:13px;color:var(--ink);background:#171A1F;border:1px solid var(--line);border-radius:10px;padding:8px}
   .rep pre{white-space:pre-wrap;font-family:inherit;font-size:13px;color:var(--muted);max-height:120px;overflow:auto}
-  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(4,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  .bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(5,1fr);background:#0F1115;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .bar button{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px 0;border-radius:10px}
   .bar button i{display:block;font-style:normal;font-size:20px}
   .bar button.on{color:var(--accent);background:rgba(255,122,26,.10)}
@@ -77,12 +79,14 @@
   <div class="view" id="v-guide"></div>
   <div class="view" id="v-pt"></div>
   <div class="view" id="v-rep"></div>
+  <div class="view" id="v-kpi"></div>
 </main>
 <nav class="bar">
   <button class="on" data-v="ag"><i>🏪</i>代理店</button>
   <button data-v="guide"><i>📘</i>施策</button>
   <button data-v="pt"><i>⭐</i>ポイント</button>
   <button data-v="rep"><i>📋</i>報告</button>
+  <button data-v="kpi"><i>🎁</i>KPI報酬</button>
 </nav>
 <div id="toast">コピーしました</div>
 <script>
@@ -150,7 +154,7 @@ function renderRep(){
     D.report.map((r, i) => `<div class="rep"><div class="lbl">マスタの欄</div><div class="big">${esc(r.col)}</div>` +
       (r.choice ? `<div class="choice">「${esc(r.choice)}」は${r.options ? "<b>" + r.options.map(esc).join("／") + "</b> から選ぶ" : "選んで入力"}${r.only ? `（${esc(r.only)}の店だけ）` : ""}</div>` : "") +
       `<pre>${esc(repText(r))}</pre><button data-i="${i}">📋 ${esc(r.col.replace(/　.*/, ""))} をコピー</button></div>`).join("") +
-    `<p class="hint">もとの資料：${esc(D.proposal)}・MDヒアリング用SRP（${esc(D.month)}月）。金額はのせていません。<br><a href="../srp/">ドコモ版はこちら</a></p>`;
+    `<p class="hint">もとの資料：${esc(D.proposal)}・MDヒアリング用SRP（${esc(D.month)}月）。施策の金額はのせていません。<br><a href="../srp/">ドコモ版はこちら</a></p>`;
   document.querySelectorAll("#rounds .chip").forEach(c => c.onclick = () => { round = c.textContent; renderRep(); });
   document.querySelectorAll(".rep button").forEach(b => b.onclick = async () => {
     await navigator.clipboard.writeText(b.dataset.t !== undefined ? $("#t" + b.dataset.t).value : repText(D.report[b.dataset.i]));
@@ -158,6 +162,10 @@ function renderRep(){
   });
 }
 renderRep();
+const K = D.kpi;
+$("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+  `<h3>【基本条件】すべて達成が必須</h3><div class="g"><ul>${K.base.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+  `<h3>【対象項目】3項目以上で条件クリア（新人は2項目）</h3><div class="g">${K.items.map(([k, v]) => `<div class="kv"><b>[${esc(k)}]</b>${esc(v)}</div>`).join("")}</div>`;
 </script>
 </body>
 </html>
