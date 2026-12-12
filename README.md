@@ -4,7 +4,7 @@
 
 | フォルダ | 内容 | URL |
 |---|---|---|
-| `site/srp/` | DCM SRP施策ポータル | https://daisuke2019-debug.github.io/work-portal/srp/ |
+| `site/srp/` | DCM SRP現場ナビ（カード型・2026-12-12切りかえ。元の表の形は scripts/srp_docomo_source.html） | https://daisuke2019-debug.github.io/work-portal/srp/ |
 | `site/srp-kddi/` | KDDI SRP現場ナビ（カード型・2026-12-12〜） | https://daisuke2019-debug.github.io/work-portal/srp-kddi/ |
 | `site/master-miss/` | 店舗マスタミスポータル | https://daisuke2019-debug.github.io/work-portal/master-miss/ |
 | `site/annotator/` | 画像注釈・手順書スタジオ | https://daisuke2019-debug.github.io/work-portal/annotator/ |

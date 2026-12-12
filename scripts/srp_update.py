@@ -26,7 +26,7 @@ from pathlib import Path
 import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGE = ROOT / "site" / "srp" / "index.html"
+PAGE = ROOT / "scripts" / "srp_docomo_source.html"  # 表の形の元ページ（公開しない正本）。公開ページ site/srp/ は srp_docomo_v2.py が作る（2026-12-12 切りかえ）
 SNAP = ROOT / "data" / "srp_last.json"
 STD = "通常ルール適用（金額NG / 専門用語NG）"
 RED = "#B91C1C"

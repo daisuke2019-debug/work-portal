@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>SRP現場ナビ｜ドコモ版（新デザイン・試行）</title>
+<title>SRP現場ナビ｜ドコモ版</title>
 <style>
   :root{--bg:#16181D;--panel:#1F232A;--ink:#F3F4F6;--muted:#A3A9B3;--accent:#FF4D6A;--line:#30353D;--ok:#3DDC84;--ng:#FF8A80}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -62,7 +62,7 @@
 </head>
 <body>
 <div class="top">
-  <div class="proto">SRP現場ナビ（新デザイン・試行中）</div>
+  <div class="proto">SRP現場ナビ</div>
   <div class="title"><h1>ドコモ版 <span id="month" style="font-size:13px;color:var(--muted)"></span></h1><a id="sheet" target="_blank" rel="noopener">📊 巡回シート</a></div>
   <div id="agTools">
     <input class="search" id="q" placeholder="🔍 代理店名・注意事項で探す">
@@ -96,7 +96,7 @@ document.querySelectorAll(".bar button").forEach(b => b.onclick = () => {
   $("#agTools").style.display = b.dataset.v === "ag" ? "" : "none";
 });
 // 代理店カード
-const big = ["コネクシオ", "KCS", "MXM", "TGAIA", "ITX", "ラネット"];
+const big = ["コネクシオ", "兼松コミュニケーションズ", "MXモバイリング", "ティーガイア", "アイ・ティ・エックス", "ラネット"];
 const F = [["all", "すべて"], ["広域", "広域"], ["地場", "地場"], ["直営", "直営"], ["二次", "二次"], ...big.map(x => [x, x])];
 $("#chips").innerHTML = F.map(([k, l], i) => `<button class="chip${i ? "" : " on"}" data-f="${esc(k)}">${esc(l)}</button>`).join("");
 let f = "all", list = [];
@@ -138,7 +138,7 @@ $("#v-guide").innerHTML =
   "<h3>📝 マスタ項目別 入力・コメントルール</h3><div class='g'>" + D.masterRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   "<h3>📝 SRPマスタ入力区分ルール</h3><div class='g'>" + D.inputRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   [D.mxm, D.added].map(x => `<div class="g"><b>${esc(x.title)}</b><div class="hint">⚠️ ${esc(x.note)}</div><div class="names">${x.names.map(n => `<span>${esc(n)}</span>`).join("")}</div></div>`).join("") +
-  `<p class="hint"><a href="../srp/">今のドコモ版（表の形）はこちら</a>｜<a href="../srp-kddi/">KDDI版</a></p>`;
+  `<p class="hint"><a href="../srp-kddi/">KDDI版はこちら</a></p>`;
 // KPI報酬
 const K = D.kpi;
 $("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.summary.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +

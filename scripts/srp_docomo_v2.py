@@ -1,12 +1,12 @@
-"""ドコモ版 SRP現場ナビ 新デザイン（試行）site/srp-v2/index.html を作る。
+"""ドコモ版 SRP現場ナビ（カード型）site/srp/index.html を作る。（2026-12-12 CEO決定で /srp/ をカード型に切りかえ）
 
 使い方:
   python scripts/srp_docomo_v2.py      # 今のドコモ版（site/srp/index.html）から読み取って書き出す
   ※ srp_update.py（ドコモ版の月次更新）を動かすと、最後にこれも自動で動く
 
 しくみ（2026-12-12 CEO決定：別のURLで作って見比べ、OKなら /srp/ を切りかえる）:
-  - 代理店の行（誰に聞く？・注意事項の手で整えた表記）と報告フォーマットの文は、今のドコモ版のページから毎回読み取る
-    → 試行のあいだは、今のページが正本。直すのは今のページだけでよい
+  - 代理店の行（誰に聞く？・注意事項の手で整えた表記）と報告フォーマットの文は、scripts/srp_docomo_source.html（もとの表の形のページ）から毎回読み取る
+    → 文を直すときは srp_docomo_source.html を直してから、これを動かす
   - 固定の中身（3大ルール・報酬ガイド・MXM18法人など）は scripts/srp_docomo_v2_content.json
   - 「担当」（個人名）はもともと今のページにないので、のらない
 """
@@ -17,8 +17,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "site" / "srp" / "index.html"
-PAGE = ROOT / "site" / "srp-v2" / "index.html"
+SRC = ROOT / "scripts" / "srp_docomo_source.html"  # 表の形の元ページ（公開しない。srp_update.py が毎月直す）
+PAGE = ROOT / "site" / "srp" / "index.html"
+NAMES = {"TGAIA": "ティーガイア", "MXM": "MXモバイリング", "KCS": "兼松コミュニケーションズ", "ITX": "アイ・ティ・エックス"}  # 表示は正式名（2026-12-12 CEO）
 TPL = Path(__file__).with_name("srp_docomo_v2_template.html")
 CONTENT = Path(__file__).with_name("srp_docomo_v2_content.json")
 DARK = {"#B91C1C": "#FF8A80", "#C2410C": "#FFB066", "#15803D": "#5BE39A"}  # 黒い背景で読める色に
@@ -58,7 +59,7 @@ def build():
         name = html.unescape(re.sub(r"<.*?>", "", c[1])).strip()
         if name not in idx:
             idx[name] = len(agencies)
-            agencies.append({"name": name, "area": c[0].strip(), "rows": []})
+            agencies.append({"name": NAMES.get(name, name), "area": c[0].strip(), "rows": []})
         kind = c[2].strip()
         agencies[idx[name]]["rows"].append({"kind": "全体" if kind == "-" else kind, "start": c[3].strip(),
                                              "who": recolor(c[4].strip()), "note": recolor(c[5].strip())})
@@ -75,7 +76,7 @@ def build():
     PAGE.parent.mkdir(exist_ok=True)
     PAGE.write_text(TPL.read_text("utf-8").replace("__DATA__", payload), "utf-8", newline="")
     rows = sum(len(a["rows"]) for a in agencies)
-    print(f"== ドコモ新デザイン（試行）: {data['month']}月 {len(agencies)}法人 / {rows}行 → {PAGE}")
+    print(f"== ドコモ版（カード型）: {data['month']}月 {len(agencies)}法人 / {rows}行 → {PAGE}")
 
 
 if __name__ == "__main__":
