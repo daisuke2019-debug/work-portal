@@ -150,7 +150,7 @@ function renderRep(){
     (D.srpTemplates || []).map((t, j) => `<div class="rep"><div class="big">${esc(t.label)}</div>` +
       (t.choice ? `<div class="choice">「SRP認知確認」は <b>${esc(t.choice)}</b> を選ぶ</div>` : "") + (t.only ? `<div class="choice">（${esc(t.only)}だけ）</div>` : "") +
       `<textarea id="t${j}">${esc(repText(t))}</textarea><button data-t="${j}">📋 コピー</button></div>`).join("") +
-    "<h3>📱 報告フォーマット（マスタの欄ごと）</h3>" +
+    "<h3>📱 報告フォーマット（マスタの欄ごと）</h3><p class='hint'>【】は当てはまるものを1つ残し、ほかは消します。書くことがない項目は、項目ごと消します。</p>" +
     D.report.map((r, i) => `<div class="rep"><div class="lbl">マスタの欄</div><div class="big">${esc(r.col)}</div>` +
       (r.choice ? `<div class="choice">「${esc(r.choice)}」は${r.options ? "<b>" + r.options.map(esc).join("／") + "</b> から選ぶ" : "選んで入力"}${r.only ? `（${esc(r.only)}の店だけ）` : ""}</div>` : "") +
       `<pre>${esc(repText(r))}</pre><button data-i="${i}">📋 ${esc(r.col.replace(/　.*/, ""))} をコピー</button></div>`).join("") +
