@@ -128,8 +128,42 @@ for info in staff_data.values():
     t = len(info['shops'])
     info['miss_rate'] = round(info['a_count'] / t * 100, 1) if t else 0.0
 
+# 12/15 CEO決定C：チェックツールの「要対応一覧」シートも読む（新しいポータル master-miss-v2 用）。
+# 一覧があるかどうかも残す（10月はツールに一覧がなかった →「データなし」と表示する）。
+def parse_todo(path, d, mk):
+    tmp = os.path.join(WORK_DIR, 'tmp_todo.xlsx')
+    safe_copy(path, tmp)
+    wb = openpyxl.load_workbook(tmp, read_only=True, data_only=True)
+    try:
+        if '要対応一覧' not in wb.sheetnames:
+            return None
+        rows = list(wb['要対応一覧'].iter_rows(values_only=True))
+    finally:
+        wb.close()
+        os.remove(tmp)
+    hi = next((i for i, r in enumerate(rows) if r and r[0] == '店舗'), None)
+    if hi is None:
+        return []
+    head, out = list(rows[hi]), []
+    for r in rows[hi + 1:]:
+        if not r or not r[0] or not r[1]:
+            continue  # 「要対応はありませんでした」の行・空行
+        rec = dict(zip(head, r))
+        out.append({'month': mk, 'date': d, 'shop': str(rec.get('店舗') or '').strip(),
+                    'item': str(rec.get('項目') or '').strip(), 'reason': str(rec.get('理由') or '').strip(),
+                    'staff': str(rec.get('最終更新者') or '').strip() or '未設定'})
+    return out
+
+todo, has_list = [], {}
+for key in sorted(files):
+    path, d, mk = files[key]
+    items = parse_todo(path, d, mk)
+    has_list[f'{mk}|{d}'] = items is not None
+    todo.extend(items or [])
+print('要対応一覧:', len(todo), '件')
+
 with open(json_path, 'w', encoding='utf-8') as f:
-    json.dump({'staff_data': staff_data, 'col_ranking': col_ranking,
+    json.dump({'staff_data': staff_data, 'col_ranking': col_ranking, 'todo': todo, 'has_list': has_list,
                'available_dates': [files[k][1] for k in sorted(files)],
                'months': sorted({v[2] for v in files.values()})}, f, ensure_ascii=False, indent=2, default=str)
 print('合計:', sum(len(v['shops']) for v in staff_data.values()), '店舗')
