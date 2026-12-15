@@ -1,15 +1,19 @@
 # -*- coding: utf-8 -*-
-"""店舗マスタミスポータル（ドコモ版）新デザイン：site/master-miss-v2/index.html を作る。
+"""店舗マスタミスポータル 新デザイン：ドコモ版 site/master-miss-v2/ ・KDDI版 site/master-miss-kddi/ を作る。
 12/15 CEO決定：試作B（明るい画面を整えたもの）／数え方C（CEOの赤＋チェックツールの要対応一覧）。
 データは update_all.py が作る data/portal_json_data.json（staff_data・todo・has_list）。
 いまの公開ページ（build_portal.py → site/master-miss/）には手をつけない。"""
 import json, os, sys, datetime
 sys.stdout.reconfigure(encoding='utf-8')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DATA_JSON = os.path.join(ROOT, 'data', 'portal_json_data.json')
-OUT = os.path.join(ROOT, 'site', 'master-miss-v2', 'index.html')
+# 12/15：KDDI版を追加。引数に kddi を付けると portal_json_data_kddi.json → site/master-miss-kddi/ を作る（引数なし＝ドコモ）。
+KDDI = 'kddi' in sys.argv[1:]
+DATA_JSON = os.path.join(ROOT, 'data', 'portal_json_data_kddi.json' if KDDI else 'portal_json_data.json')
+OUT = os.path.join(ROOT, 'site', 'master-miss-kddi' if KDDI else 'master-miss-v2', 'index.html')
+NAME = 'KDDI版' if KDDI else 'ドコモ版'
+ACCENT = '#C75500' if KDDI else '#C8102E'   # KDDI＝SRP現場ナビKDDI版と同じオレンジ系／ドコモ＝赤
 
-src = json.load(open(DATA_JSON, encoding='utf-8'))
+src = json.load(open(DATA_JSON, encoding='utf-8')) if os.path.exists(DATA_JSON) else {'staff_data': {}}
 data = {'shops': [s for info in src['staff_data'].values() for s in info['shops']],
         'todo': src.get('todo', []), 'has_list': src.get('has_list', {})}
 DATA = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
@@ -62,9 +66,9 @@ function monthRows() {
 
 PAGE = r"""<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
-<title>店舗マスタミスポータル｜ドコモ版</title>
+<title>店舗マスタミスポータル｜__NAME__</title>
 <style>
-:root{--bg:#F5F6F8;--panel:#FFF;--ink:#1F2933;--muted:#6B7280;--accent:#C8102E;--line:#E3E6EA;--ok:#15803D;--warn:#B45309;--tool:#1D4ED8}
+:root{--bg:#F5F6F8;--panel:#FFF;--ink:#1F2933;--muted:#6B7280;--accent:__ACCENT__;--line:#E3E6EA;--ok:#15803D;--warn:#B45309;--tool:#1D4ED8}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:"Noto Sans JP","Meiryo UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
 header{background:var(--accent);color:#fff;padding:14px 16px}
@@ -95,7 +99,7 @@ td.red{color:var(--accent);font-weight:800}td.tool{color:var(--tool);font-weight
 .ok{color:var(--ok);font-weight:700}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;padding:8px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.2s}#toast.show{opacity:1}
 </style></head><body>
-<header><div class="k">更新：__UPDATED__</div><h1>店舗マスタミスポータル（ドコモ版）</h1></header>
+<header><div class="k">更新：__UPDATED__</div><h1>店舗マスタミスポータル（__NAME__）</h1></header>
 <div class="wrap">
   <div class="filters">
     <div class="row"><span class="lab">月</span><span id="mChips"></span></div>
@@ -146,11 +150,12 @@ document.addEventListener('click', e => {
   else if (b.dataset.d) { DAY = b.dataset.d; render(); }
   else if (b.dataset.copy !== undefined) copy(msg(C.list[b.dataset.copy], C));
 });
-render();
+if (months.length) render();
+else document.querySelector('.wrap').innerHTML = '<section><h2>まだデータがありません</h2><div class="hint">デスクトップに「◯月マスタミス_KDDI」フォルダを作り、チェック結果（…_result_MMDD.xlsx）を入れて、マスタミス更新.bat を動かすと表示されます。</div></section>';
 </script></body></html>"""
 
 html = PAGE.replace('__LOGIC__', LOGIC.replace('__DATA__', DATA)).replace(
-    '__UPDATED__', datetime.datetime.now().strftime('%Y/%m/%d %H:%M'))
+    '__UPDATED__', datetime.datetime.now().strftime('%Y/%m/%d %H:%M')).replace('__NAME__', NAME).replace('__ACCENT__', ACCENT)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 open(OUT, 'w', encoding='utf-8', newline='\n').write(html)
 print('作成:', OUT, len(data['shops']), '店舗データ / 要対応', len(data['todo']), '件')

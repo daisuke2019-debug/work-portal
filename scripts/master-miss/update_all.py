@@ -5,11 +5,18 @@
 import openpyxl, json, os, re, sys, datetime, ctypes, ctypes.wintypes
 sys.stdout.reconfigure(encoding='utf-8')
 
+# 12/15：KDDI版を追加。引数に kddi を付けると「◯月マスタミス_KDDI」フォルダを読み、portal_json_data_kddi.json を作る。
+# 引数なし（これまでどおり）＝ドコモ。--desktop <フォルダ> は試し用（読む場所を変える）。
+CARRIER = 'kddi' if 'kddi' in sys.argv[1:] else 'docomo'
 DESKTOP = r'C:\Users\marum\OneDrive\デスクトップ'
+if '--desktop' in sys.argv:
+    DESKTOP = sys.argv[sys.argv.index('--desktop') + 1]
 # 「10月マスタミス」「11月マスタミス」のような名前のフォルダを全部読む（12月以降もフォルダを作るだけでよい）
-SRC_DIR_PATTERN = re.compile(r'^\d{1,2}月マスタミス$')
+SRC_DIR_PATTERN = re.compile(r'^\d{1,2}月マスタミス_KDDI$' if CARRIER == 'kddi' else r'^\d{1,2}月マスタミス$')
 # 一時ファイルと集計JSONは data/ に置く（Gitには入らない）
 WORK_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data')
+JSON_NAME = 'portal_json_data_kddi.json' if CARRIER == 'kddi' else 'portal_json_data.json'
+print('対象：', 'KDDI' if CARRIER == 'kddi' else 'ドコモ')
 
 def safe_copy(src, dst):
     k = ctypes.windll.kernel32
@@ -87,7 +94,7 @@ for folder in sorted(os.listdir(DESKTOP)):
 
 # 11/5: 毎回読み直すのは「いちばん新しい月」だけ。終わった月（例：10月）は前回の集計結果をそのまま使う。
 # 前回の結果にその月が無いとき（初回・別のPCなど）だけ、その月のファイルも読む。
-json_path = os.path.join(WORK_DIR, 'portal_json_data.json')
+json_path = os.path.join(WORK_DIR, JSON_NAME)
 latest_month = max(v[2] for v in files.values()) if files else None
 prev_shops = {}  # 'YYYY-MM' -> [店舗データ]
 if os.path.exists(json_path):
