@@ -143,14 +143,15 @@ def parse_todo(path, d, mk):
     wb = openpyxl.load_workbook(tmp, read_only=True, data_only=True)
     try:
         if '要対応一覧' not in wb.sheetnames:
-            return None
+            return None, ''
         rows = list(wb['要対応一覧'].iter_rows(values_only=True))
     finally:
         wb.close()
         os.remove(tmp)
+    note = str(rows[1][0] or '') if len(rows) > 1 and rows[1] else ''
     hi = next((i for i, r in enumerate(rows) if r and r[0] == '店舗'), None)
     if hi is None:
-        return []
+        return [], note
     head, out = list(rows[hi]), []
     for r in rows[hi + 1:]:
         if not r or not r[0] or not r[1]:
@@ -159,15 +160,32 @@ def parse_todo(path, d, mk):
         out.append({'month': mk, 'date': d, 'shop': str(rec.get('店舗') or '').strip(),
                     'item': str(rec.get('項目') or '').strip(), 'reason': str(rec.get('理由') or '').strip(),
                     'staff': str(rec.get('最終更新者') or '').strip() or '未設定'})
-    return out
+    return out, note
 
-todo, has_list = [], {}
+# 12/16 CEO OK：古いチェックツールで作った結果ファイルを見つけて知らせる（止めはしない）。
+# v3（ドコモ・12/15〜）と KDDI v2 の「要対応一覧」の説明には必ず「翌朝6時より前も含む」が入る。
+# 12/15 6:00 より後に引いたマスタの結果なのに、この言葉がない・一覧がない → 古い版で作った可能性が高い。
+NEW_TOOL_WORD = '翌朝6時より前も含む'
+NEW_TOOL_FROM = '202612150600'
+def pulled_of(path):
+    m = re.search(r'shop_masters_(\d{12})', os.path.basename(path))
+    return m.group(1) if m else ''
+
+todo, has_list, old_tool = [], {}, []
 for key in sorted(files):
     path, d, mk = files[key]
-    items = parse_todo(path, d, mk)
+    items, note = parse_todo(path, d, mk)
     has_list[f'{mk}|{d}'] = items is not None
     todo.extend(items or [])
+    if pulled_of(path) >= NEW_TOOL_FROM and NEW_TOOL_WORD not in note:
+        old_tool.append(f'{d}（{os.path.basename(path)}）')
 print('要対応一覧:', len(todo), '件')
+if old_tool:
+    print('')
+    print('⚠️ 古いチェックツールで作られた結果ファイルがあります。共有ドライブの新しい版で作り直してください：')
+    for x in old_tool:
+        print('   -', x)
+    print('')
 
 with open(json_path, 'w', encoding='utf-8') as f:
     json.dump({'staff_data': staff_data, 'col_ranking': col_ranking, 'todo': todo, 'has_list': has_list,
