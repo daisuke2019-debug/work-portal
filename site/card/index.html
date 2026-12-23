@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個人カード</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef0f6;color:#1c1c28;font-family:"Meiryo UI","Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.4}
+header{position:sticky;top:0;z-index:2;background:#1f3864;color:#fff;padding:10px 14px}
+header label{display:block;font-size:13px;margin-bottom:4px}
+select{width:100%;font:inherit;font-size:18px;font-weight:bold;padding:10px;border:0;border-radius:8px;background:#fff3a3;color:#1c1c28}
+main{max-width:520px;margin:0 auto;padding:12px}
+.sub{font-size:14px;color:#444;margin:2px 2px 10px}
+section{border-radius:12px;padding:12px;margin-bottom:12px}
+.team{background:#fce6d6}.own{background:#d9e1f2}.target{background:#e2efda}
+h2{font-size:17px;margin:0 0 10px;padding:6px 10px;border-radius:6px}
+.team h2{background:#cc99ff}.own h2{background:#8faadc}.target h2{background:#a9d18e}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{background:#fff;border-radius:8px;padding:8px 10px}
+.box span{display:block;font-size:12px;color:#444}.box b{font-size:20px}
+.pct b{color:#1a1ae0}
+.row{display:grid;grid-template-columns:1fr 88px 48px;align-items:center;background:#fff;border-radius:8px;padding:9px 10px;margin-bottom:6px;min-height:46px}
+.row .v{text-align:right;font-weight:bold}.row .self{grid-column:2/4;text-align:right;font-size:14px;color:#555}
+.j{text-align:center;font-size:20px;font-weight:bold}
+.ok{color:#1a33e0}.ng{color:#c00000}.ngrow{background:#ffd9ec}
+.sum{display:flex;justify-content:space-between;align-items:center;background:#fff;border:2px solid #1f3864;border-radius:8px;padding:8px 12px;font-weight:bold}
+.sum b{font-size:22px}
+.note{font-size:12px;color:#444;margin:4px 2px}
+#msg{padding:30px 10px;text-align:center}
+</style>
+</head>
+<body>
+<header><label for="who">名前を選ぶ</label><select id="who" disabled><option>読み込み中…</option></select></header>
+<main><div id="msg">読み込み中…</div><div id="card"></div></main>
+<script>
+var D, sel = document.getElementById('who'), KEY = 'kojin_card_name';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function num(v){return v==null?'－':(Math.sign(v)*Math.round(Math.abs(v))||0).toLocaleString('ja-JP')}
+function pct(v){return (v*100).toFixed(2)+'%'}
+function cnt(v){return D.adjusting?'調整中':v==null?'未入力':v+'件'}
+function box(l,v,c){return '<div class="box '+(c||'')+'"><span>'+l+'</span><b>'+v+'</b></div>'}
+function row(l,v,j){return '<div class="row '+(j===false?'ngrow':'')+'"><div>'+l+'</div><div class="v">'+v+'</div><div class="j '+(j===true?'ok':j===false?'ng':'')+'">'+(j===true?'○':j===false?'×':'－')+'</div></div>'}
+function self(l){return '<div class="row"><div>'+l+'</div><div class="self">各自確認</div></div>'}
+function show(name){
+  var p=D.people.filter(function(x){return x.name===name})[0], el=document.getElementById('card');
+  if(!p){el.innerHTML='<div id="msg">上から名前を選んでください</div>';return}
+  var t=D.teams[p.team], h='<div class="sub">'+esc(p.carrier)+'／'+esc(p.role)+'　稼働 '+D.done+'日／'+D.total+'日</div>';
+  h+='<section class="team"><h2>'+esc(p.team)+' チーム全体進捗</h2><div class="grid">'
+    +box('巡回店舗数（延べ）',num(t.visits))+box('巡回率（MD平均）',t.rate.toFixed(2))
+    +box('トレカバ（ALL）',pct(t.tr),'pct')+box('トレカバ（Buds）',pct(t.buds),'pct')
+    +box('TR必要数残り',num(t.need))+box('日あたり人数',num(t.perDay))
+    +box('販売スタッフ',num(t.staff))+box('KPI必要数（40%）',num(t.kpi))
+    +box('TR人数進捗',num(t.trDone))+box('集合勉強会回数',D.adjusting?'調整中':num(t.group))
+    +'</div><p class="note">残りがマイナス＝達成ずみ</p></section>';
+  if(!D.showAward){
+    h+='<section class="own"><h2>個人の進捗</h2>'
+      +'<div class="grid">'+box('巡回率',p.rate.toFixed(2))+box('トレカバ',pct(p.tr),'pct')+box('Buds',pct(p.buds),'pct')+'</div></section>';
+  }else{
+    var j=p.judge;
+    h+='<section class="own"><h2>褒賞必須項目</h2>'+self('①早退遅刻無し')
+      +row('②シフトークミス<br>10件未満',p.miss==null&&!D.adjusting?'－':cnt(p.miss),j.miss10)+row('③巡回率 3.3以上',p.rate.toFixed(2),j.rate33)
+      +row('④トレカバ 40%以上',pct(p.tr),j.tr40)+row('　Wearable（Buds）<br>　20%以上',pct(p.buds),j.buds20)+self('⑤端末破損／紛失なし')
+      +'<div class="sum"><span>必須項目 全項目達成</span><b class="'+(p.must===true?'ok':p.must===false?'ng':'')+'">'+(D.adjusting?'調整中':p.must===true?'○':p.must===false?'×':'－')+'</b></div><p class="note">※①＆⑤は各自確認</p></section>';
+    h+='<section class="target"><h2>褒賞対象項目</h2>'+self('A：全日フル出勤')+self('B：事務局テスト')
+      +row('C：巡回率 3.5以上',p.rate.toFixed(2),j.rate35)+row('D：HipShare<br>2件以上',cnt(p.hip),j.hip2)
+      +row('E：集合 4件以上',cnt(p.group),j.group4)+row('F：シフトークミス 0',p.miss==null&&!D.adjusting?'－':cnt(p.miss),j.miss0)+row('G：トレカバ 45%以上',pct(p.tr),j.tr45)
+      +'<div class="sum"><span>達成数（3以上必要）</span><b>'+(D.adjusting?'調整中':p.count==null?'－':p.count)+'</b></div><p class="note">※A＆Bは各自確認</p></section>'
+      +'<p class="note">'+(D.adjusting?'※シフトークミス・集合・HipShareは集計方法を調整中です。<br>':'')+'※MD褒賞条件のみ。SV以上は各自確認<br>※正式な結果は別でお知らせします。</p>';
+  }
+  el.innerHTML=h;
+}
+function ready(d){
+  D=d; var by={},o='<option value="">選んでください</option>';
+  d.people.forEach(function(p){(by[p.carrier]=by[p.carrier]||[]).push(p.name)});
+  ['DCM','KDDI','SB','楽天','Trainer'].forEach(function(c){if(by[c])o+='<optgroup label="'+c+'">'+by[c].map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</optgroup>'});
+  sel.innerHTML=o; sel.disabled=false; document.getElementById('msg').remove();
+  var saved=''; try{saved=localStorage.getItem(KEY)||''}catch(e){}
+  if(d.people.some(function(p){return p.name===saved})) sel.value=saved;
+  show(sel.value);
+}
+sel.onchange=function(){try{localStorage.setItem(KEY,sel.value)}catch(e){} show(sel.value); window.scrollTo(0,0)};
+function fail(){document.getElementById('msg').textContent='読み込めませんでした。少し待ってから開き直してください。'}
+var API='https://script.google.com/macros/s/AKfycbwmmZyaAMLFnf9DwlhKHUxE-zQvD6Nrbq0TEkXKOkHOSTKhV5KfnoTK9R07qbmk68SN_g/exec?api=1';
+fetch(API,{credentials:'omit',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()})
+  .then(function(d){document.title='個人カード（'+d.month+'）';ready(d)}).catch(fail);
+</script>
+</body>
+</html>
