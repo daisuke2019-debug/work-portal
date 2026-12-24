@@ -46,8 +46,8 @@ function self(l){return '<div class="row"><div>'+l+'</div><div class="self">各�
 function show(name){
   var p=D.people.filter(function(x){return x.name===name})[0], el=document.getElementById('card');
   if(!p){el.innerHTML='<div id="msg">上から名前を選んでください</div>';return}
-  var t=D.teams[p.team], h='<div class="sub">'+esc(p.carrier)+'／'+esc(p.role)+'　稼働 '+D.done+'日／'+D.total+'日</div>';
-  h+='<section class="team"><h2>'+esc(p.team)+' チーム全体進捗</h2><div class="grid">'
+  var t=D.teams[p.team], foot='', h='<div class="sub">'+esc(p.carrier)+'／'+esc(p.role)+'　稼働 '+D.done+'日／'+D.total+'日</div>';
+  var team='<section class="team"><h2>'+esc(p.team)+' チーム全体進捗</h2><div class="grid">'
     +box('巡回店舗数（延べ）',num(t.visits))+box('巡回率（MD平均）',t.rate.toFixed(2))
     +box('トレカバ（ALL）',pct(t.tr),'pct')+box('トレカバ（Buds）',pct(t.buds),'pct')
     +box('TR必要数残り',num(t.need))+box('日あたり人数',num(t.perDay))
@@ -67,9 +67,10 @@ function show(name){
       +row('C：巡回率 3.5以上',p.rate.toFixed(2),j.rate35)+row('D：HipShare<br>2件以上',cnt(p.hip),j.hip2)
       +row('E：集合 4件以上',cnt(p.group),j.group4)+row('F：シフトークミス 0',p.miss==null&&!D.adjusting?'－':cnt(p.miss),j.miss0)+row('G：トレカバ 45%以上',pct(p.tr),j.tr45)
       +'<div class="sum"><span>達成数（3以上必要）</span><b>'+(D.adjusting?'調整中':p.count==null?'－':p.count)+'</b></div><p class="note">※A＆Bは各自確認</p></section>'
-      +'<p class="note">'+(D.adjusting?'※シフトークミス・集合・HipShareは集計方法を調整中です。<br>':'')+'※MD褒賞条件のみ。SV以上は各自確認<br>※正式な結果は別でお知らせします。</p>';
+      ;
+    foot='<p class="note">'+(D.adjusting?'※シフトークミス・集合・HipShareは集計方法を調整中です。<br>':'')+'※MD褒賞条件のみ。SV以上は各自確認<br>※正式な結果は別でお知らせします。</p>';
   }
-  el.innerHTML=h;
+  el.innerHTML=h+team+foot;
 }
 function ready(d){
   D=d; var by={},o='<option value="">選んでください</option>';
