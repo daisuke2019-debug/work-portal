@@ -129,12 +129,11 @@ document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
 renderAg();
 // ガイド
 const T = D.texts;
-const tpls = [["SRP 認知あり（サンプル）", "srp-ok"], ["SRP 認知あり（形だけ）", "srp-ok-fmt"], ["SRP 認知なし（サンプル）", "srp-ng"], ["SRP 認知なし（形だけ）", "srp-ng-fmt"],
-              ["FFF8還元 認知あり（サンプル）", "fff8-ok"], ["FFF8還元 認知あり（形だけ）", "fff8-ok-fmt"], ["FFF8還元 認知なし（サンプル）", "fff8-ng"], ["FFF8還元 認知なし（形だけ）", "fff8-ng-fmt"]];
+const tpls = [["SRP 認知あり（サンプル）", "srp-ok"], ["SRP 認知あり（形だけ）", "srp-ok-fmt"], ["SRP 認知なし（サンプル）", "srp-ng"], ["SRP 認知なし（形だけ）", "srp-ng-fmt"]];
 $("#v-guide").innerHTML =
   "<h3>🚨 現場の3大ルール</h3>" + D.rules.map(([t, s]) => `<div class="g"><b class="r">${esc(t)}</b><div>${esc(s)}</div></div>`).join("") +
   "<h3>📢 今月のフォーカス</h3>" + D.actions.map(([t, s], i) => `<div class="g"><b>${i + 1}. ${esc(t)}</b><div style="font-size:14px">${esc(s)}</div></div>`).join("") +
-  "<h3>📋 SRP・FFF8のコピペテンプレート</h3><div class='g' style='font-size:14px'>「📋 報告」タブに移しました（書きこんでからコピーできます）。</div>" +
+  "<h3>📋 SRPのコピペテンプレート</h3><div class='g' style='font-size:14px'>「📋 報告」タブに移しました（書きこんでからコピーできます）。</div>" +
   "<h3>📝 マスタ項目別 入力・コメントルール</h3><div class='g'>" + D.masterRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   "<h3>📝 SRPマスタ入力区分ルール</h3><div class='g'>" + D.inputRules.map(([k, v]) => `<div class="kv"><b>${esc(k)}</b>${esc(v)}</div>`).join("") + "</div>" +
   [D.mxm, D.added].map(x => `<div class="g"><b>${esc(x.title)}</b><div class="hint">⚠️ ${esc(x.note)}</div><div class="names">${x.names.map(n => `<span>${esc(n)}</span>`).join("")}</div></div>`).join("") +
@@ -147,7 +146,7 @@ $("#v-kpi").innerHTML = `<h3>🎁 ${esc(K.title)}</h3><div class="g"><ul>${K.sum
 // 報告
 const R = [["全項目まとめて", "detail-full", "tall"], ["【自社】", "sec-jisya"], ["【他社動向】", "sec-tasha"], ["【トレーニング実施報告】", "sec-tr"], ["【フリーエリア】", "sec-free"]];
 $("#v-rep").innerHTML = "<p class='hint'>欄の中でそのまま書きこんでからコピーできます（編集してコピー）。</p>" +
-  "<h3>🗂️ SRP・FFF8 認知確認（マスタのコメント欄用）</h3><p class='hint'>サンプル文は記入例、「形だけ」は［　］の中を書きかえて使います。</p>" +
+  "<h3>🗂️ SRP 認知確認（マスタのコメント欄用）</h3><p class='hint'>サンプル文は記入例、「形だけ」は［　］の中を書きかえて使います。</p>" +
   tpls.map(([l, k], j) => `<div class="rep"><div class="big">${esc(l)}</div><textarea id="t${j}" style="min-height:70px">${esc(T[k])}</textarea><button data-t="${j}">📋 コピー</button></div>`).join("") +
   "<h3>📱 報告フォーマット</h3>" +
   R.map(([l, k, c], i) => `<div class="rep"><div class="big">${esc(l)}</div><textarea id="r${i}" class="${c || ""}">${esc(T[k])}</textarea><button data-i="${i}">📋 ${esc(l)} をコピー</button></div>`).join("") +

@@ -68,7 +68,7 @@ def build():
     content.pop("_説明", None)
     texts = {k: copy_text(s, "txt-" + k) for k in
              ("detail-full", "sec-jisya", "sec-tasha", "sec-tr", "sec-free", "detail-sample",
-              "srp-ok", "srp-ok-fmt", "srp-ng", "srp-ng-fmt", "fff8-ok", "fff8-ok-fmt", "fff8-ng", "fff8-ng-fmt")}
+              "srp-ok", "srp-ok-fmt", "srp-ng", "srp-ng-fmt")}
     for k in ("sec-jisya", "sec-tasha", "sec-tr", "sec-free"):  # 各フォーマットのいちばん上の【】は不要（2026-12-12 CEO）
         texts[k] = strip_top(texts[k])
     data = {"month": int(mm.group(1)) if mm else None, "agencies": agencies, "texts": texts, **content}
