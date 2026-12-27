@@ -103,9 +103,19 @@ def build(path, dry=False):
     month, period, agencies, sp_names = read_excel(path)
     content = json.loads(CONTENT.read_text("utf-8"))
     content.pop("_説明", None)
+    extra = [e for e in content.pop("extra_notes", []) if e["month"] == month]
     # KPI報酬ガイドはドコモ版と同じもの（正本は srp_docomo_v2_content.json）（2026-12-12 CEO）
     content["kpi"] = json.loads(CONTENT.with_name("srp_docomo_v2_content.json").read_text("utf-8"))["kpi"]
-    data = {"month": month, "period": period, "agencies": agencies, **content}
+    # Excelにない月限定の注記（extra_notes）はページだけに足す。基準データ（SNAP）には入れない
+    shown = json.loads(json.dumps(agencies))
+    for e in extra:
+        hit = [x for x in shown if x["name"] == e["name"]]
+        if not hit:
+            print(f"【要確認】注記の代理店が見つかりません: {e['name']}")
+        for x in hit:
+            for row in x["rows"]:
+                row["note"] = (e["note"] + "\n" + row["note"]).strip()
+    data = {"month": month, "period": period, "agencies": shown, **content}
     prev = json.loads(SNAP.read_text("utf-8"))["agencies"] if SNAP.exists() else []
     pn = {x["name"]: x for x in prev}
     new = [x["name"] for x in agencies if x["name"] not in pn]
